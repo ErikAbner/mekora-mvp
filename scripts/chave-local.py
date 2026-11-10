@@ -76,6 +76,10 @@ def _email_do_acervo() -> str | None:
                         f"SELECT DISTINCT pessoa_id FROM {tabela} WHERE pessoa_id IS NOT NULL"
                     )
                 )
+    if not candidatos:
+        pessoas = [linha[0] for linha in c.execute("SELECT id FROM pessoas")]
+        if len(pessoas) == 1:
+            candidatos.add(pessoas[0])
     if len(candidatos) != 1:
         return None
     linha = c.execute(
@@ -94,6 +98,10 @@ if EMAIL_PEDIDO == "auto":
         raise SystemExit(3)
 else:
     EMAIL = EMAIL_PEDIDO
+
+if os.environ.get("MEKORA_SOMENTE_EMAIL") == "1":
+    print(EMAIL)
+    raise SystemExit(0)
 
 # SEM FUSO NA STRING, e isto derrubava a entrada com 500.
 #

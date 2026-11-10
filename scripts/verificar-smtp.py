@@ -12,6 +12,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from backend.app.core.config import settings
+from backend.app.services.smtp_service import autenticar_smtp
 
 
 def main() -> int:
@@ -31,9 +32,7 @@ def main() -> int:
 
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8) as servidor:
-            servidor.ehlo()
-            servidor.starttls()
-            servidor.login(settings.smtp_user, settings.smtp_pass)
+            autenticar_smtp(servidor, settings.smtp_user, settings.smtp_pass)
     except smtplib.SMTPAuthenticationError:
         print("  SMTP recusou a autenticação. Confira o e-mail e a senha de app no .env.")
         return 3

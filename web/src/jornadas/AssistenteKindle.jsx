@@ -18,16 +18,15 @@
  * causa mais comum de "mandei e não chegou", e é por isso que ela tem um passo
  * inteiro em vez de uma linha de ajuda.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Botao } from "../componentes/Botao.jsx";
 import { Campo } from "../componentes/Campo.jsx";
+import { lerConfiguracaoDeEnvio } from "../../../contrato/api.js";
 import "./assistente-kindle.css";
 
 /* O endereço que a Amazon precisa autorizar. Ele vem do servidor no futuro —
  * hoje é o mesmo para toda a instalação, e está escrito aqui em vez de num
  * `.env` que a tela não lê. */
-const REMETENTE = "envio@mekora.app";
-
 const CAMINHO_AMAZON = [
   "Sua conta",
   "Preferências",
@@ -48,7 +47,16 @@ export function AssistenteKindle({ aoLigar, aoFechar, aoEnviarTeste }) {
   const [erro, setErro] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [testeEnviado, setTesteEnviado] = useState(false);
+  const [testando, setTestando] = useState(false);
+  const [erroTeste, setErroTeste] = useState(null);
   const [copiado, setCopiado] = useState(false);
+  const [remetente, setRemetente] = useState("");
+
+  useEffect(() => {
+    lerConfiguracaoDeEnvio()
+      .then((config) => setRemetente(config.smtp_user || ""))
+      .catch(() => setRemetente(""));
+  }, []);
 
   const fechar = () => aoFechar?.();
 
@@ -214,12 +222,13 @@ export function AssistenteKindle({ aoLigar, aoFechar, aoEnviarTeste }) {
               envio não chegar.
             </p>
             <div className="ak-remetente">
-              <p className="ak-endereco">{REMETENTE}</p>
+              <p className="ak-endereco">{remetente || "Remetente ainda não configurado"}</p>
               <Botao
                 tom="primaria"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard?.writeText(REMETENTE);
+                    if (!remetente) throw new Error("Remetente não configurado");
+                    await navigator.clipboard?.writeText(remetente);
                     setCopiado(true);
                     setTimeout(() => setCopiado(false), 2400);
                   } catch {
@@ -244,16 +253,16 @@ export function AssistenteKindle({ aoLigar, aoFechar, aoEnviarTeste }) {
 
         {passo === 4 && (
           <>
-            <Cabeca numero={4} titulo={testeEnviado ? "Teste enviado" : "Pronto"} />
+            <Cabeca numero={4} titulo={testeEnviado ? "Conexão pronta" : "Pronto"} />
             {testeEnviado ? (
               <>
                 <p className="ak-fala">
-                  Mandamos um arquivo pequeno para <strong>{endereco}</strong>.
-                  Ele costuma chegar em alguns minutos.
+                  O Mekora conseguiu autenticar o remetente configurado. O
+                  próximo livro preparado já pode ser enviado para <strong>{endereco}</strong>.
                 </p>
                 <p className="ak-nota">
-                  Se não chegar, quase sempre é a autorização do passo 3 — a
-                  Amazon recusa sem avisar, e por isso não temos como saber daqui.
+                  A entrega ainda depende da autorização do passo 3. Este teste
+                  confirma o SMTP; a entrega só aparece no aparelho.
                 </p>
               </>
             ) : (
@@ -273,14 +282,14 @@ export function AssistenteKindle({ aoLigar, aoFechar, aoEnviarTeste }) {
                     <span className="ak-ponto" aria-hidden="true" />
                     <span>
                       <strong>Mekora marcado como autorizado</strong>
-                      <span className="ak-detalhe">{REMETENTE}</span>
+                      <span className="ak-detalhe">{remetente || "Remetente ainda não configurado"}</span>
                     </span>
                   </li>
                 </ul>
                 <p className="ak-nota">
                   O segundo item é o que você nos disse — não temos como verificar
                   do nosso lado. Um arquivo de teste é a única forma de saber
-                  agora, em vez de descobrir depois de preparar um livro inteiro.
+                  agora. A entrega completa será confirmada no primeiro livro enviado.
                 </p>
               </>
             )}
@@ -289,15 +298,25 @@ export function AssistenteKindle({ aoLigar, aoFechar, aoEnviarTeste }) {
               {!testeEnviado && (
                 <Botao
                   tom="primaria"
+                  porque={testando ? "Testando a conexão…" : null}
                   onClick={async () => {
-                    try { await aoEnviarTeste?.(); } catch { /* a tela já avisa */ }
-                    setTesteEnviado(true);
+                    setTestando(true);
+                    setErroTeste(null);
+                    try {
+                      await aoEnviarTeste?.();
+                      setTesteEnviado(true);
+                    } catch (e) {
+                      setErroTeste(e.message || "Não foi possível autenticar o envio.");
+                    } finally {
+                      setTestando(false);
+                    }
                   }}
                 >
-                  Enviar arquivo teste
+                  {testando ? "Testando…" : "Testar conexão de envio"}
                 </Botao>
               )}
             </div>
+            {erroTeste && <p className="ak-nota" role="alert">{erroTeste}</p>}
           </>
         )}
       </div>

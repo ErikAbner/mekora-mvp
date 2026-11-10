@@ -272,6 +272,14 @@ export async function enviarAoKindle(jobId) {
   return resposta;
 }
 
+export function testarSmtp() {
+  return pede("/config/test-email", { method: "POST" });
+}
+
+export function lerConfiguracaoDeEnvio() {
+  return pede("/config");
+}
+
 /** GET /history — jobs.py:688. A estante. */
 export function historico() {
   return pede("/history");

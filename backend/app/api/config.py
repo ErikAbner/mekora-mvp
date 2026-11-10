@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.core.config import settings
 from app.schemas.jobs import TestEmailResponse
+from app.services.smtp_service import autenticar_smtp
 
 router = APIRouter(prefix="/config", tags=["config"])
 
@@ -85,9 +86,7 @@ async def test_email() -> TestEmailResponse:
 
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as server:
-            server.ehlo()
-            server.starttls()
-            server.login(settings.smtp_user, settings.smtp_pass)
+            autenticar_smtp(server, settings.smtp_user, settings.smtp_pass)
         return TestEmailResponse(success=True, message="Autenticação SMTP bem-sucedida.")
 
     except smtplib.SMTPAuthenticationError:

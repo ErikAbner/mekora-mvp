@@ -18,6 +18,8 @@ import socket
 from email.message import EmailMessage
 from pathlib import Path
 
+from app.services.smtp_service import autenticar_smtp
+
 # Limite de tamanho imposto pelo serviço Send-to-Kindle da Amazon (50 MB)
 MAX_SIZE_BYTES = 50 * 1024 * 1024
 
@@ -127,9 +129,7 @@ def send_epub_to_kindle(epub_path: Path, title: str, destino: str | None = None)
     # --- Enviar via SMTP + STARTTLS ---
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.login(settings.smtp_user, settings.smtp_pass)
+            autenticar_smtp(smtp, settings.smtp_user, settings.smtp_pass)
             smtp.send_message(msg)
     except smtplib.SMTPAuthenticationError:
         raise SendFailedError(

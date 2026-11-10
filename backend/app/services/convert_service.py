@@ -15,7 +15,9 @@ Pré-requisito no macOS:
 
 from __future__ import annotations
 
+import shutil
 import subprocess  # noqa: F401  # mantido para compatibilidade com testes que fazem monkeypatch
+import sys
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -34,6 +36,17 @@ class ConversionCancelled(Exception):
 
 class ConversionFailedError(Exception):
     """Lançada quando ebook-convert retorna código de saída diferente de 0."""
+
+
+def encontrar_ebook_convert() -> str:
+    no_path = shutil.which("ebook-convert")
+    if no_path:
+        return no_path
+    if sys.platform == "darwin":
+        no_app = Path("/Applications/calibre.app/Contents/MacOS/ebook-convert")
+        if no_app.is_file():
+            return str(no_app)
+    return "ebook-convert"
 
 
 def convert_to_epub(
@@ -66,7 +79,7 @@ def convert_to_epub(
     output_epub.parent.mkdir(parents=True, exist_ok=True)
 
     cmd = [
-        "ebook-convert",
+        encontrar_ebook_convert(),
         str(input_path),
         str(output_epub),
         "--title", title,

@@ -10,6 +10,7 @@
  * muda é um rótulo decorativo.
  */
 import { useState } from "react";
+import { testarSmtp } from "../../../contrato/api.js";
 import { usarAparelhos } from "../estado/usarAparelhos.js";
 import { AssistenteKindle } from "./AssistenteKindle.jsx";
 import { Botao } from "../componentes/Botao.jsx";
@@ -321,7 +322,7 @@ export function ContaKindle({ pessoa, aoSair, aoImportar }) {
             const deu = await ligar(endereco, nome);
             if (!deu) throw new Error("Não deu para guardar o aparelho agora.");
           }}
-          aoEnviarTeste={async () => { /* o envio de teste entra quando o backend o tiver */ }}
+          aoEnviarTeste={testarSmtp}
         />
       )}
     </>

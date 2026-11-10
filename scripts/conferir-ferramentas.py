@@ -16,6 +16,7 @@ imagem, a mesma falta aparece antes de qualquer coisa subir.
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 # `preciso=False` é para o que melhora o resultado sem ser condição de
 # funcionamento: sem eles o ocrmypdf trabalha, só que pior.
@@ -28,6 +29,17 @@ FERRAMENTAS = [
     ("pngquant", False, "Reduz o peso das imagens do OCR."),
     ("unpaper", False, "Endireita página torta antes do OCR."),
 ]
+
+
+def encontrar(nome: str) -> str | None:
+    caminho = shutil.which(nome)
+    if caminho:
+        return caminho
+    if nome == "ebook-convert" and sys.platform == "darwin":
+        no_app = Path("/Applications/calibre.app/Contents/MacOS/ebook-convert")
+        if no_app.is_file():
+            return str(no_app)
+    return None
 
 
 def idiomas_tesseract():
@@ -44,7 +56,7 @@ def main():
     faltando = []
     print("\nFerramentas externas do Mekora\n")
     for nome, preciso, para_que in FERRAMENTAS:
-        caminho = shutil.which(nome)
+        caminho = encontrar(nome)
         if caminho:
             print(f"  ok        {nome:16} {caminho}")
         elif preciso:

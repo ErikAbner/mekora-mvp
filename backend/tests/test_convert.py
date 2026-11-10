@@ -90,3 +90,21 @@ def test_convert_with_cover(tmp_path, monkeypatch):
 
     assert "--cover" in captured["cmd"]
     assert captured["timeout"] and captured["timeout"] > 0
+
+
+def test_calibre_do_app_macos_e_encontrado_sem_path(tmp_path, monkeypatch):
+    from app.services import convert_service as cs
+
+    executavel = tmp_path / "Applications" / "calibre.app" / "Contents" / "MacOS" / "ebook-convert"
+    executavel.parent.mkdir(parents=True)
+    executavel.write_text("bin")
+    monkeypatch.setattr(cs.shutil, "which", lambda _nome: None)
+    monkeypatch.setattr(cs.sys, "platform", "darwin")
+    original_path = cs.Path
+    monkeypatch.setattr(
+        cs,
+        "Path",
+        lambda valor: executavel if str(valor).startswith("/Applications/calibre.app") else original_path(valor),
+    )
+
+    assert cs.encontrar_ebook_convert() == str(executavel)

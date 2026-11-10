@@ -17,6 +17,7 @@ from email.message import EmailMessage
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.services.smtp_service import autenticar_smtp
 from app.models.pessoa import (
     VALIDADE_DA_CHAVE,
     VALIDADE_DA_SESSAO,
@@ -207,9 +208,7 @@ def enviar_link(email: str, token: str, base_url: str) -> None:
     )
 
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
-        smtp.ehlo()
-        smtp.starttls()
-        smtp.login(settings.smtp_user, settings.smtp_pass)
+        autenticar_smtp(smtp, settings.smtp_user, settings.smtp_pass)
         smtp.send_message(msg)
 
 

@@ -97,6 +97,7 @@ def test_iniciador_do_dock_encontra_node_sem_path_interativo():
 
     assert 'adicionar_ao_path "/opt/homebrew/bin"' in iniciador
     assert 'adicionar_ao_path "/usr/local/bin"' in iniciador
+    assert 'adicionar_ao_path "/Applications/calibre.app/Contents/MacOS"' in iniciador
     assert "$HOME\"/.local/share/fnm/node-versions/*/installation/bin" in iniciador
 
     # npm só é obrigatório nos dois ramos que realmente instalam/compilam a
@@ -104,6 +105,15 @@ def test_iniciador_do_dock_encontra_node_sem_path_interativo():
     assert iniciador.count(
         'command -v npm >/dev/null 2>&1 || falha "Node.js/npm não está instalado."'
     ) == 2
+
+
+def test_iniciador_local_abre_uma_entrada_autenticada_e_define_a_dona():
+    iniciador = (RAIZ / "scripts/iniciar-local.sh").read_text()
+
+    assert "criar_entrada_local" in iniciador
+    assert 'PAGINA="${ENDERECO_REDE}/entrar/${token}"' in iniciador
+    assert "MEKORA_SOMENTE_EMAIL=1" in iniciador
+    assert "export DONO_EMAIL" in iniciador
 
 
 def test_janela_nativa_preserva_faixa_arrastavel_e_posicao():

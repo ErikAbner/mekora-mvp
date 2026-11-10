@@ -28,6 +28,7 @@ adicionar_ao_path() {
 adicionar_ao_path "/opt/homebrew/bin"
 adicionar_ao_path "/usr/local/bin"
 adicionar_ao_path "$HOME/.local/bin"
+adicionar_ao_path "/Applications/calibre.app/Contents/MacOS"
 for DIRETORIO_NODE in \
   "$HOME"/.local/share/fnm/node-versions/*/installation/bin \
   "$HOME"/.nvm/versions/node/*/bin \
@@ -55,6 +56,13 @@ abrir_produto() {
   # instalado define MEKORA_NAO_ABRIR=1 e mostra esta mesma rota numa janela
   # WebKit própria; assim os dois caminhos nunca disputam a abertura.
   open "$PAGINA"
+}
+
+criar_entrada_local() {
+  local token
+  token="$(MEKORA_PROVA="$RAIZ" MEKORA_EMAIL="${MEKORA_EMAIL:-auto}" "$RAIZ/.venv/bin/python" "$RAIZ/scripts/chave-local.py")" || \
+    falha "não consegui reconhecer a identidade dona deste acervo local."
+  PAGINA="${ENDERECO_REDE}/entrar/${token}"
 }
 
 titulo "Mekora local"
@@ -143,12 +151,19 @@ else
   ok "Interface pronta."
 fi
 
+if [ -z "${DONO_EMAIL:-}" ]; then
+  DONO_EMAIL="$(MEKORA_PROVA="$RAIZ" MEKORA_EMAIL="${MEKORA_EMAIL:-auto}" MEKORA_SOMENTE_EMAIL=1 "$RAIZ/.venv/bin/python" "$RAIZ/scripts/chave-local.py")" || \
+    falha "não consegui reconhecer quem cuida desta instalação local."
+  export DONO_EMAIL
+fi
+
 # Mesmo com o servidor aberto a conferência acima precisa acontecer: é comum
 # atualizar o repositório e clicar no iniciador enquanto a janela antiga ainda
 # está rodando. O servidor entrega os novos arquivos do dist imediatamente; o
 # service worker avisa a janela instalada e ela própria recarrega.
 if [ "$ACESSO_TABLET" != "1" ] && curl -fsS --max-time 1 "$ENDERECO_LOCAL/health" >/dev/null 2>&1; then
   ok "O Mekora já estava aberto e está com a interface atual."
+  criar_entrada_local
   if [ "${MEKORA_NAO_ABRIR:-0}" != "1" ]; then abrir_produto; fi
   exit 0
 fi
@@ -194,14 +209,13 @@ if [ "$ACESSO_TABLET" = "1" ]; then
   # uma conta fixa aqui fazia uma instalação usada parecer vazia, embora os
   # livros continuassem intactos no banco. `auto` só escolhe quando há uma
   # única dona comprovada; com ambiguidade, para e pede uma escolha explícita.
-  TOKEN="$(MEKORA_PROVA="$RAIZ" MEKORA_EMAIL="${MEKORA_EMAIL:-auto}" "$RAIZ/.venv/bin/python" "$RAIZ/scripts/chave-local.py")" || \
-    falha "não consegui criar o link local para o tablet."
-  PAGINA="${ENDERECO_REDE}/entrar/${TOKEN}"
+  criar_entrada_local
   printf '  Abra este endereço no tablet conectado à mesma rede:\n  %s\n' "$PAGINA"
   printf '  O Mekora ficará acessível somente nesta rede. Control+C encerra.\n\n'
   if [ "${MEKORA_NAO_ABRIR:-0}" != "1" ] && command -v open >/dev/null 2>&1; then open "$PAGINA"; fi
   wait "$SERVIDOR_PID"
 else
+  criar_entrada_local
   printf '  %s\n' "$PAGINA"
   printf '  Feche esta janela ou pressione Control+C para encerrar o Mekora.\n\n'
   if [ "${MEKORA_NAO_ABRIR:-0}" != "1" ]; then
