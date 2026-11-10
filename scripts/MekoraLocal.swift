@@ -10,6 +10,7 @@ final class MekoraAppDelegate: NSObject, NSApplicationDelegate, WKNavigationDele
     private var readinessTimer: Timer?
     private var attempts = 0
     private var rootPath: String?
+    private var localAuthenticationInProgress = false
 
     private let localOrigin = URL(string: "http://127.0.0.1:8000")!
 
@@ -148,7 +149,11 @@ final class MekoraAppDelegate: NSObject, NSApplicationDelegate, WKNavigationDele
     }
 
     private func openAuthenticatedProduct() {
+        guard !localAuthenticationInProgress else { return }
+        localAuthenticationInProgress = true
+
         guard let root = rootPath else {
+            localAuthenticationInProgress = false
             webView.load(URLRequest(url: localOrigin.appendingPathComponent("mesa")))
             return
         }
@@ -189,7 +194,9 @@ final class MekoraAppDelegate: NSObject, NSApplicationDelegate, WKNavigationDele
             }
 
             DispatchQueue.main.async { [weak self] in
-                self?.webView.load(URLRequest(url: destination))
+                guard let self else { return }
+                self.localAuthenticationInProgress = false
+                self.webView.load(URLRequest(url: destination))
             }
         }
     }
@@ -223,6 +230,17 @@ final class MekoraAppDelegate: NSObject, NSApplicationDelegate, WKNavigationDele
             return
         }
         if url.scheme == "http", url.host == "127.0.0.1", url.port == 8000 {
+            // A janela instalada é o modo offline desta máquina. Se a sessão
+            // vencer ou um link antigo terminar na tela de e-mail, não há
+            // motivo para depender do SMTP: recriamos a sessão da única dona
+            // comprovada do acervo local. Links /entrar/<token> continuam
+            // liberados para que o backend grave o cookie normalmente.
+            if navigationAction.targetFrame?.isMainFrame != false,
+               url.path == "/entrar" {
+                decisionHandler(.cancel)
+                openAuthenticatedProduct()
+                return
+            }
             decisionHandler(.allow)
             return
         }

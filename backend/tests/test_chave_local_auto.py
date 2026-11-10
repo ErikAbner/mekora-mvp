@@ -112,3 +112,11 @@ def test_janela_nativa_preserva_faixa_arrastavel_e_posicao():
     assert ".fullSizeContentView" not in fonte
     assert 'window.setFrameAutosaveName("MekoraLocalMainWindow")' in fonte
     assert 'window.setFrameUsingName("MekoraLocalMainWindow")' in fonte
+
+
+def test_janela_nativa_recupera_sessao_sem_depender_de_email():
+    fonte = (RAIZ / "scripts/MekoraLocal.swift").read_text()
+
+    assert "localAuthenticationInProgress" in fonte
+    assert 'url.path == "/entrar"' in fonte
+    assert "openAuthenticatedProduct()" in fonte
