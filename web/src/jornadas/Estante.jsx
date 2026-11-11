@@ -89,7 +89,7 @@ function Livro({ chave, titulo, autor, formato, estado, notas, capa, aoEscolher,
         {/* Livro sem capa não vira buraco: a caixa fica, com o título dentro.
             Uma grade com lacunas parece defeito de carregamento. */}
         {capa ? (
-          <img src={capa} alt={`Capa de ${titulo}`} className="capa" />
+    <img src={capa} alt={`Capa de ${titulo}`} className="capa" loading="lazy" decoding="async" />
         ) : (
           <CapaDeReserva className="capa" titulo={titulo} autor={autor} formato={formato} chave={chave} />
         )}

@@ -479,6 +479,15 @@
   .livro-pagina-carregar-mais .botao { inline-size: 100%; }
 }
 
+@media (pointer: coarse) {
+  .livro-pagina-acoes-nota > button,
+  .livro-pagina-edicao-nota button,
+  .livro-pagina-filtro .recortes.soltos button {
+    min-block-size: 44px;
+    padding-block: 10px;
+  }
+}
+
 /* A marca de rascunho na propria nota. Ela muda o que a nota PODE FAZER — nao
  * vai para estudo nenhum —, entao a linha diz isso em vez de deixar a pessoa
  * descobrir num 409 tres telas adiante. */

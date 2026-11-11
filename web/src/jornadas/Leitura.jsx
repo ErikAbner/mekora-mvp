@@ -863,6 +863,13 @@ export function Leitura({ livro, aviso, voltarPara = "/estante", capitulos: jane
      * um gesto é o TEMPO desde a abertura, não a contagem de eventos. */
     const nascido = performance.now();
     const BERCO = 1200;
+    const recolherDepoisDaRestauracao = window.setTimeout(() => {
+      ultimoY.current = window.scrollY;
+      if (window.scrollY >= TOPO && cromoRef.current) {
+        cromoRef.current = false;
+        setCromo(false);
+      }
+    }, BERCO);
     const aoRolar = () => {
       const y = window.scrollY;
       if (performance.now() - nascido < BERCO) { ultimoY.current = y; return; }
@@ -877,7 +884,10 @@ export function Leitura({ livro, aviso, voltarPara = "/estante", capitulos: jane
       }
     };
     window.addEventListener("scroll", aoRolar, { passive: true });
-    return () => window.removeEventListener("scroll", aoRolar);
+    return () => {
+      window.clearTimeout(recolherDepoisDaRestauracao);
+      window.removeEventListener("scroll", aoRolar);
+    };
   }, []);
   const [paleta, setPaleta] = useState(null);
 

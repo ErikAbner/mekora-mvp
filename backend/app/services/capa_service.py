@@ -47,12 +47,13 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
-from PIL import Image
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import STORAGE_COVERS, STORAGE_TEMP
 
 NOME = "capa.png"
 ORIGINAL = "original.png"
+MINIATURA = "capa-estante.webp"
 
 
 def arquivo(job_id: int) -> Path:
@@ -62,6 +63,25 @@ def arquivo(job_id: int) -> Path:
 
 def original(job_id: int) -> Path:
     return STORAGE_COVERS / str(job_id) / ORIGINAL
+
+
+def miniatura(job_id: int) -> Path:
+    return STORAGE_COVERS / str(job_id) / MINIATURA
+
+
+def _gerar_miniatura(origem: Path, destino: Path) -> Path | None:
+    temporario = destino.with_suffix(".tmp.webp")
+    try:
+        with Image.open(origem) as imagem:
+            imagem = ImageOps.exif_transpose(imagem).convert("RGB")
+            imagem = ImageOps.fit(imagem, (840, 1188), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            imagem.save(temporario, "WEBP", quality=82, method=6)
+        temporario.replace(destino)
+        return destino
+    except (OSError, ValueError, UnidentifiedImageError):
+        temporario.unlink(missing_ok=True)
+        return None
 
 
 def _capa_embutida(job) -> Path | None:
@@ -138,11 +158,13 @@ def promover(job) -> Path | None:
     if origem is None:
         if getattr(job, "selected_cover_page", None) == -1:
             arquivo(job.id).unlink(missing_ok=True)
+            miniatura(job.id).unlink(missing_ok=True)
         return None
     destino = arquivo(job.id)
     try:
         destino.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(origem, destino)
+        _gerar_miniatura(destino, miniatura(job.id))
     except OSError:
         return None
     return destino
@@ -160,7 +182,7 @@ def url(job) -> str | None:
         return None
     if not arquivo(job.id).exists() and promover(job) is None:
         return None
-    return f"/storage/covers/{job.token_publico}/{NOME}"
+    return f"/storage/covers/{job.token_publico}/{MINIATURA}"
 
 
 def url_original(job) -> str | None:

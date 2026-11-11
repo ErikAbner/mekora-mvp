@@ -580,9 +580,19 @@
   background: var(--card);
 }
 .estudos-vistas button {
+  min-block-size: 44px;
   padding: 14px 24px; border: 0;
   background: transparent; color: var(--muted-foreground);
   font: inherit; font-size: 16px; line-height: 24px; cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .estudo-nota-acoes a,
+  .estudo-nota-acoes button {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 .estudos-vistas button[aria-pressed="true"] {
   background: var(--foreground); color: var(--background);

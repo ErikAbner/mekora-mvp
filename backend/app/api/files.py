@@ -69,6 +69,7 @@ _MEDIA_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
     ".json": "application/json",
     ".html": "text/html",
     ".md": "text/markdown",
@@ -245,10 +246,17 @@ def serve_cover(
     """
     from app.core.config import STORAGE_COVERS  # lazy p/ testes
 
-    if filename != "capa.png":
+    from app.services import capa_service
+
+    if filename not in {capa_service.NOME, capa_service.MINIATURA}:
         raise _not_found()
     job_id = _autorizar(ref, mekora_sessao, db)
-    return _serve_validated(STORAGE_COVERS / str(job_id), [filename])
+    diretorio = STORAGE_COVERS / str(job_id)
+    if filename == capa_service.MINIATURA and not (diretorio / filename).exists():
+        gerada = capa_service._gerar_miniatura(diretorio / capa_service.NOME, diretorio / capa_service.MINIATURA)
+        if gerada is None:
+            filename = capa_service.NOME
+    return _serve_validated(diretorio, [filename])
 
 
 @router.get("/storage/pages/{ref}/{page_number}.png")
