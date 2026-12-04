@@ -31,12 +31,8 @@ import { Gaveta } from "../componentes/Gaveta.jsx";
 import { Icone } from "../componentes/Icone.jsx";
 import { Formatos } from "../componentes/Formatos.jsx";
 import { TrilhaDaPagina } from "../componentes/TrilhaDaPagina.jsx";
+import { PAPEIS_TIPOGRAFICOS } from "../estilo/tipografia.js";
 import "./sistema.css";
-
-/* A escala do sistema, e ela é a MESMA lista que o `scripts/portao.js` usa para
- * recusar. Escrevê-la de novo aqui seria uma segunda verdade sobre a mesma
- * coisa — e a que o portão não lê é a que fica errada. */
-const CORPOS = [14, 16, 18, 20, 22, 24, 28, 32, 40, 48, 56, 64];
 
 /* Os papéis de cor do sistema, pelos nomes das variáveis. O quadrado mostra a
  * cor; o nome mostra por onde ela é pedida. */
@@ -49,6 +45,27 @@ const TINTAS = [
   ["--border", "filete"],
   ["--destructive", "alarme"],
 ];
+
+/* MASSA DE VOLUME DO ESCOLHA.
+ *
+ * Dois e três itens são os casos reais mais comuns. Cinco e dez ficam no
+ * catálogo para provar que a anatomia não depende dessa quantidade: a moldura
+ * cresce, os textos quebram e nenhum rádio sai do grupo. Não são opções de
+ * produto; são fixtures permanentes de regressão. */
+const ESCOLHAS_CINCO = Array.from({ length: 5 }, (_, i) => ({
+  id: `cinco-${i + 1}`,
+  rotulo: `Opção ${i + 1}`,
+}));
+
+const ESCOLHAS_DEZ = Array.from({ length: 10 }, (_, i) => ({
+  id: `dez-${i + 1}`,
+  rotulo: i === 9
+    ? "Décima opção com um nome deliberadamente longo para testar a quebra de linha"
+    : `Opção de volume ${i + 1}`,
+  detalhe: i % 2 === 0
+    ? "Uma explicação longa o bastante para ocupar mais de uma linha quando a área disponível diminuir."
+    : undefined,
+}));
 
 /* O RÓTULO É O QUE O ÍCONE QUER DIZER, e não o nome do arquivo.
  *
@@ -64,7 +81,7 @@ const TINTAS = [
 const ICONES = [
   ["mesa", "Mesa"], ["estante", "Estante"], ["canvas", "Canvas"],
   ["estudos", "Estudos"], ["buscar", "Buscar"], ["conta", "Conta"],
-  ["menu", "Menu"], ["caderno", "Caderno"], ["atalho", "Atalho"],
+  ["menu", "Menu"], ["caderno", "Caderno"],
   ["indice", "Índice"], ["marcador", "Marcador"], ["paginas", "Páginas"],
   ["preferencias", "Preferências"], ["privacidade", "Privacidade"],
   ["refazer", "Refazer"], ["remover", "Remover"], ["renomear", "Renomear"],
@@ -86,9 +103,9 @@ function Peca({ id, nome, diz, children }) {
  * dá para ver que são diferentes, e não dá para pedir um.
  *
  * O `codigo` é o que se copia clicando no espécime — ver `Especime` abaixo. */
-function Estado({ rotulo, children }) {
+function Estado({ rotulo, amplo = false, children }) {
   return (
-    <div className="estado">
+    <div className={`estado${amplo ? " amplo" : ""}`}>
       <div className="estado-palco">{children}</div>
       <p className="estado-rotulo">{rotulo}</p>
     </div>
@@ -147,6 +164,8 @@ export function Sistema() {
   const [folhaAberta, setFolhaAberta] = useState(false);
   const [gaveta, setGaveta] = useState(null);
   const [escolha, setEscolha] = useState("guiado");
+  const [escolhaCinco, setEscolhaCinco] = useState("cinco-1");
+  const [escolhaDez, setEscolhaDez] = useState("dez-1");
   const [texto, setTexto] = useState("");
 
   return (
@@ -159,7 +178,7 @@ export function Sistema() {
           itens={[
             { id: "sistema-inicio", rotulo: "Início" },
             { id: "peca-tinta", rotulo: "Tintas" },
-            { id: "peca-corpo", rotulo: "Corpos" },
+            { id: "peca-corpo", rotulo: "Tipografia" },
             { id: "peca-botao", rotulo: "Botão" },
             { id: "peca-campo", rotulo: "Campo" },
             { id: "peca-escolha", rotulo: "Escolha" },
@@ -199,17 +218,34 @@ export function Sistema() {
 
           <Peca
             id="peca-corpo"
-            nome="Corpos"
-            diz="A escala do sistema. Um tamanho fora dela é recusado pelo portão — e a lista aqui é a mesma que ele usa."
+            nome="Tipografia"
+            diz="Papéis completos, não tamanhos soltos. Cada espécime mostra o par corpo/entrelinha e muda para o contrato mobile abaixo de 1024 px."
           >
-            <ul className="corpos">
-              {CORPOS.map((c) => (
-                <li key={c}>
-                  <span style={{ fontSize: `${c}px`, lineHeight: 1.2 }}>Ag</span>
-                  <code>{c}</code>
+            <ul className="tipografia-papeis">
+              {PAPEIS_TIPOGRAFICOS.map((papel) => (
+                <li
+                  className={`tipo-papel tipo-papel--${papel.id}`}
+                  key={papel.id}
+                  style={{ "--tipo-peso": papel.peso }}
+                >
+                  <span className="tipo-amostra">Mekora organiza a leitura.</span>
+                  <span className="tipo-meta">
+                    <strong>{papel.nome}</strong>
+                    <code className="tipo-medida-desktop">{papel.desktop.join("/")} · desktop</code>
+                    <code className="tipo-medida-mobile">{papel.mobile.join("/")} · mobile</code>
+                  </span>
                 </li>
               ))}
             </ul>
+            <article className="tipo-estresse" aria-labelledby="tipo-estresse-titulo">
+              <p className="tipo-estresse-marca">CASO EXTREMO · QUEBRA E RITMO</p>
+              <h3 id="tipo-estresse-titulo">
+                Um título deliberadamente longo para provar que a hierarquia continua legível quando o conteúdo real não cabe em uma única linha
+              </h3>
+              <p>
+                Esta amostra combina uma frase extensa, palavras de comprimentos diferentes e mais de uma linha de leitura. Ela existe para revelar corte, colisão, viúva e largura excessiva antes que o mesmo defeito chegue a uma tela do produto.
+              </p>
+            </article>
           </Peca>
 
           <Peca
@@ -286,6 +322,25 @@ export function Sistema() {
                   { id: "reduzido", rotulo: "Reduzido", detalhe: "Nada se move." },
                   { id: "completo", rotulo: "Completo" },
                 ]}
+              />
+            </Estado>
+            <Estado rotulo="cinco opções, conteúdo mínimo">
+              <Escolha
+                nome="catalogo-cinco"
+                titulo="Grupo com cinco opções"
+                valor={escolhaCinco}
+                aoTrocar={setEscolhaCinco}
+                opcoes={ESCOLHAS_CINCO}
+              />
+            </Estado>
+            <Estado amplo rotulo="dez opções, conteúdo extremo">
+              <Escolha
+                nome="catalogo-dez"
+                titulo="Grupo com dez opções e conteúdo de comprimentos variados"
+                explicacao="Este espécime existe para verificar crescimento vertical, quebras de linha, foco e leitura de um grupo incomumente grande."
+                valor={escolhaDez}
+                aoTrocar={setEscolhaDez}
+                opcoes={ESCOLHAS_DEZ}
               />
             </Estado>
           </Peca>

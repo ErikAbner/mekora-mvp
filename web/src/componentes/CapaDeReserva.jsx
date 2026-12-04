@@ -41,7 +41,7 @@ import "./capa-de-reserva.css";
  * interior da capa é decorativo para tecnologia assistiva. A raiz recebe um
  * único nome, e as letras muito pequenas da miniatura não são lidas duas vezes.
  * Em capas estreitas o CSS esconde os metadados, mas preserva o título. */
-export function CapaDeReserva({ titulo, autor, formato, data, chave, className = "" }) {
+export function CapaDeReserva({ titulo, autor, formato, data, chave, className = "", decorativa = false }) {
   const variante = capaDoLivro(chave);
   /* A ARTE É DESENHADA POR LIVRO — ver `arte-de-capa.js`.
    *
@@ -62,8 +62,9 @@ export function CapaDeReserva({ titulo, autor, formato, data, chave, className =
       className={`capa-de-reserva ${className}`.trim()}
       data-capa={variante}
       title={titulo}
-      role="img"
-      aria-label={`Capa criada para ${titulo}`}
+      role={decorativa ? undefined : "img"}
+      aria-label={decorativa ? undefined : `Capa criada para ${titulo}`}
+      aria-hidden={decorativa ? "true" : undefined}
       style={arte ? { "--arte": arte } : undefined}
     >
       <span className="cr-arte" aria-hidden="true" />

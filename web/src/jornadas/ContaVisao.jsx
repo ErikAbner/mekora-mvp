@@ -197,6 +197,7 @@ export function ContaVisao({ pessoa, aoSair, aoMudarPerfil }) {
               <input
                 ref={campoDoRetrato}
                 type="file"
+                aria-label="Escolher retrato"
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 className="campo-arquivo"
                 onChange={async (e) => {

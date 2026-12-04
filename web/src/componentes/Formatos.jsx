@@ -14,18 +14,20 @@ import { useEffect, useState } from "react";
 import { lerFormatos } from "../../../contrato/api.js";
 import "./formatos.css";
 
-/* Enquanto a lista de verdade não chega, estes quatro. São os mais comuns e
- * todos aceitos — o objetivo é a caixa não nascer vazia, e não descrever o que
- * o produto suporta. Quem descreve isso é o servidor. */
-const ENQUANTO_CHEGA = [".pdf", ".epub", ".docx", ".cbz"];
+const EXEMPLOS_OFFLINE = [".docx", ".epub", ".pdf"];
+
+/* Amostras de largura para oito formatos de documento e quatro opcionais.
+ * Servem só para reservar a área dos chips, inclusive quando a resposta traz
+ * menos itens. A lista anunciada e visível continua vindo do conversor. */
+const NUMERO_DE_CHIPS_RESERVADOS = 12;
 
 export function useFormatos() {
-  const [formatos, setFormatos] = useState(ENQUANTO_CHEGA);
+  const [formatos, setFormatos] = useState(null);
   useEffect(() => {
     let vivo = true;
     lerFormatos()
-      .then((f) => vivo && f?.todos?.length && setFormatos(f.todos))
-      .catch(() => {});
+      .then((f) => { if (vivo) setFormatos(f?.todos?.length ? f.todos : EXEMPLOS_OFFLINE); })
+      .catch(() => { if (vivo) setFormatos(EXEMPLOS_OFFLINE); });
     return () => { vivo = false; };
   }, []);
   return formatos;
@@ -34,10 +36,15 @@ export function useFormatos() {
 export function Formatos() {
   const formatos = useFormatos();
   return (
-    <ul className="formatos">
-      {formatos.map((f) => (
-        <li key={f}>{f}</li>
-      ))}
-    </ul>
+    <div className="formatos-area" aria-busy={formatos === null}>
+      <ul className={`formatos formatos-reserva${formatos === null ? " aguardando" : ""}`} aria-hidden="true">
+        {Array.from({ length: NUMERO_DE_CHIPS_RESERVADOS }, (_, indice) => <li key={indice} />)}
+      </ul>
+      {formatos && (
+        <ul className="formatos formatos-disponiveis">
+          {formatos.map((f) => <li key={f}>{f}</li>)}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import logging
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Cookie, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Cookie, BackgroundTasks, Depends, File, HTTPException, UploadFile, Response
 
 from app.core import quadrinhos
 from pydantic import BaseModel
@@ -1654,6 +1655,76 @@ def cancel_operation(job_id: int, operation_id: str, db: Session = Depends(get_d
 def get_job(job_id: int, db: Session = Depends(get_db)) -> dict:
     """Retorna todos os dados de um job sem re-executar a análise."""
     return _to_job(_get_or_404(db, job_id))
+
+
+@router.get("/jobs/{job_id}/material-de-estudo")
+def baixar_material_de_estudo(
+    job_id: int,
+    mekora_sessao: Optional[str] = Cookie(default=None),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Deriva um pacote Markdown do EPUB pronto, sem criar outro livro.
+
+    O acesso ao conteúdo é o mesmo do livro (sessão do dono ou chave local do
+    trabalho). Notas pessoais, porém, só entram quando a sessão atual é a do
+    dono: conhecer a chave de um arquivo não dá acesso ao caderno de alguém.
+    """
+    from app.models.nota import Nota
+    from app.services import acesso_service
+    from app.services.markdown_study_service import StudyNote, build_study_package, study_package_name
+
+    job = _get_or_404(db, job_id)
+    if job.conversion_status != "done" or not job.epub_path:
+        raise HTTPException(status_code=409, detail="O livro precisa terminar de ser preparado antes da exportação.")
+    epub = Path(job.epub_path)
+    if not epub.is_file():
+        raise HTTPException(status_code=404, detail="O EPUB preparado não está mais disponível.")
+
+    pessoa = acesso_service.quem_e(db, mekora_sessao)
+    records = []
+    if pessoa is not None and job.dono_id == pessoa.id:
+        records = (
+            db.query(Nota)
+            .filter(
+                Nota.pessoa_id == pessoa.id,
+                Nota.job_id == job.id,
+                (Nota.estado.is_(None)) | (Nota.estado != "rascunho"),
+            )
+            .order_by(Nota.capitulo, Nota.de)
+            .all()
+        )
+    notes = [
+        StudyNote(
+            chapter=n.capitulo,
+            start=n.de,
+            end=n.ate,
+            excerpt=n.trecho or "",
+            comment=n.comentario or "",
+            source=n.fonte or "leitura",
+            color=n.cor or "amarelo",
+        )
+        for n in records
+    ]
+    try:
+        payload = build_study_package(
+            epub,
+            title=job.final_title or job.detected_title or epub.stem,
+            author=job.final_author or job.detected_author or "",
+            notes=notes,
+        )
+    except (ValueError, KeyError, zipfile.BadZipFile) as exc:
+        logger.exception("EPUB inválido ao exportar material de estudo do job %s", job_id)
+        raise HTTPException(status_code=422, detail="Não foi possível ler a estrutura deste EPUB.") from exc
+
+    name = study_package_name(job.final_title or job.detected_title or epub.stem)
+    return Response(
+        payload,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -45,6 +45,8 @@ def _banco(tmp_path: Path, *, donos: tuple[int, ...]) -> Path:
 
 def _executar(tmp_path: Path) -> subprocess.CompletedProcess[str]:
     ambiente = os.environ.copy()
+    ambiente.pop("MEKORA_STORAGE", None)
+    ambiente.pop("MEKORA_SOMENTE_EMAIL", None)
     ambiente.update({"MEKORA_PROVA": str(tmp_path), "MEKORA_EMAIL": "auto"})
     return subprocess.run(
         [sys.executable, str(RAIZ / "scripts/chave-local.py")],

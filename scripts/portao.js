@@ -129,25 +129,28 @@
    * leitura, e a escala ia 48 → 64: o degrau que faltava é justamente o do meio,
    * e a cauda da escala anda de 8 em 8 (32, 40, 48, [56], 64). Acrescentá-lo
    * torna a sequência regular em vez de abrir uma exceção. */
-  /* 22 SAIU EM 05/09. Ele nunca esteve nos tokens do Figma — a escala de lá é
-     label-small 14, label-medium 16, label-large 18, body-medium 20, body-large
-     e heading-xs 24, heading-sm 28, heading-md 32, heading-lg 40, display 64 —
-     e entrou aqui porque o código o usava em cinco lugares. Um portão que
-     aceita o degrau inventado só porque ele existe no código não é portão: é
-     espelho. Os cinco viraram 24. */
-  const CORPOS = [14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 64];
+  /* A escala muda de modo, como os tokens do Figma. 22 não é corpo desktop:
+     ele é o Heading/SM mobile. Misturar os modos numa lista única fazia o
+     portão aceitar 22 no desktop ou reprovar o próprio contrato no tablet. */
+  const MODO_MOBILE = innerWidth <= 1023;
+  const CORPOS = MODO_MOBILE
+    ? [14, 16, 18, 20, 22, 24, 28, 32, 40, 48, 56, 64]
+    : [14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 64];
 
   /* O PAR, e não só o corpo. Um portão que aceita 14 e cala sobre a entrelinha
      deixa passar `14/20` — que não é degrau nenhum: Label/Small é 14/22. Foi
      assim que 14/20 chegou a 66 lugares da folha sem nenhuma medida acusar, e
      com ele 18/28 e 20/28, que também não existem.
 
-     A tabela é a dos tokens do Figma, e cada corpo tem UMA entrelinha:
+     A tabela é a dos tokens do Figma. No desktop cada papel usa estes pares:
 
        label-small 14/22 · label-medium 16/24 · label-large 18/26
        body-medium 20/30 · body-large e heading-xs 24/32 · heading-sm 28/36
        heading-md 32/40  · heading-lg 40/48 · heading-xl 48/56
        display-large 64/72
+
+     No modo mobile entram os pares responsivos 18/27, 20/28 e 22/30. O
+     portão escolhe a tabela pela largura em vez de misturar os dois modos.
 
      DUAS EXCEÇÕES MEDIDAS, e não abertas por conforto:
        · 24/36 — o título de seção da Conta no telefone (`966:26643`), que o nó
@@ -155,10 +158,16 @@
        · 20/28 — `label-small-caps`, a data dos lotes em Atualizações
          (`895:11060`), que é um token próprio com o corpo de body-medium.
      Ambas vêm de nó, não de código. */
-  const PARES = {
-    14: [22], 16: [24], 18: [26], 20: [30, 28], 24: [32, 36],
-    28: [36], 32: [40], 40: [48], 48: [56], 56: [64], 64: [72],
-  };
+  const PARES = MODO_MOBILE
+    ? {
+        14: [22], 16: [24], 18: [26, 27], 20: [28, 30], 22: [30],
+        24: [32, 36], 28: [36], 32: [40], 40: [48], 48: [56],
+        56: [64], 64: [72],
+      }
+    : {
+        14: [22], 16: [24], 18: [26], 20: [30, 28], 24: [32, 36],
+        28: [36], 32: [40], 40: [48], 48: [56], 56: [64], 64: [72],
+      };
 
   const hex = (c) => {
     const m = c.match(

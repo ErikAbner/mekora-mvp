@@ -77,6 +77,48 @@
  * ficam abaixo: nenhuma informação funcional deve cobrir a arte do livro. */
 .capa-caixa { position: relative; display: flex; flex-direction: column; }
 
+/* O progresso pertence à capa sem virar um selo sobre ela. A camada inferior
+ * fica sem cor; a original é revelada de baixo para cima conforme a leitura.
+ * O recorte não altera a geometria, não recebe clique e deixa título, autoria
+ * e notas no bloco textual, onde continuam pesquisáveis e legíveis. */
+.capa-caixa--progresso { overflow: hidden; background: var(--card); }
+.capa-caixa--progresso > .capa {
+  filter: grayscale(1) contrast(.88) opacity(.42);
+}
+.capa-caixa--progresso > .capa-cor {
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  inline-size: calc(100% - 4px);
+  block-size: calc(100% - 4px);
+  object-fit: cover;
+  filter: none;
+  clip-path: inset(calc(100% - var(--progresso-da-capa)) 0 0 0);
+  pointer-events: none;
+}
+/* A capa de reserva já é um desenho tipográfico neutro. Nela, um véu discreto
+ * cumpre a leitura de nível sem duplicar toda a árvore do placeholder. */
+.capa-caixa--progresso:not(.tem-imagem)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  clip-path: inset(calc(100% - var(--progresso-da-capa)) 0 0 0);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.capa-caixa--progresso::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  inset-block-end: var(--progresso-da-capa);
+  block-size: 1px;
+  background: color-mix(in srgb, var(--foreground) 42%, transparent);
+  pointer-events: none;
+}
+.capa-caixa--progresso:is(.sem-progresso, .progresso-concluido)::after { display: none; }
+
 /* A CAPA NAO TEM BORDA EM REPOUSO.
  *
  * Ela tinha `border: 2px solid var(--foreground)` em todas, e o desenho poe a
@@ -128,7 +170,7 @@
  * O `title` no elemento devolve o nome inteiro no repouso do ponteiro — cortar
  * sem deixar como ler é esconder, não resumir. Mesmo par que a lista do
  * "Trazer para a superfície" já usa no Canvas. */
-.livro-texto h3 {
+.livro-texto h2 {
   margin: 0;
   font-size: 24px; line-height: 32px;   /* Body/Large */
   /* PESO 500, e o desenho é explícito: o nó `966:25145` traz `font-medium` no
@@ -272,6 +314,15 @@
 }
 .ficha-notas-ver:hover { text-decoration-thickness: 2px; }
 .ficha-notas-ver:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+
+@media (pointer: coarse) {
+  .ficha-caixa h2 a,
+  .ficha-notas-ver {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+}
 
 .etiquetas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 /* Pilula por regra: `--rp` e de DADO — tag, chip, trilho, interruptor. */
@@ -488,7 +539,7 @@
   }
   /* O TÍTULO SUBLINHA, e isso não é enfeite: o cartão inteiro é um botão, e o
      sublinhado é como o sistema diz "isto leva a algum lugar". */
-  .livro:hover .livro-texto h3 { text-decoration: underline; text-underline-offset: 3px; }
+  .livro:hover .livro-texto h2 { text-decoration: underline; text-underline-offset: 3px; }
 
   /* O ESCOLHIDO NÃO SOBE. Ele já está marcado com tinta cheia, e levantá-lo de
      novo no hover faria o estado mais alto parecer o mais baixo. */

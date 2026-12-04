@@ -62,7 +62,7 @@
 .notas-grupo h2 {
   margin: 0;
   font-size: 20px;
-  line-height: 28px;
+  line-height: 30px;
   color: var(--foreground);
   overflow-wrap: anywhere;
 }
@@ -78,6 +78,23 @@
 
 .notas-grupo ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
 .notas-grupo li { padding: 24px; background: var(--background-secondary); min-inline-size: 0; }
+
+/* A sequência dá ao olho um trilho estável dentro de grupos extensos. Ela não
+ * substitui o conteúdo nem vira controle; serve apenas para retomar a varredura
+ * depois de abrir uma nota. */
+.notas-lugar--v3 .notas-grupos { gap: 56px; }
+.notas-lugar--v3 .notas-grupo { grid-template-columns: 144px minmax(0, 1fr); gap: 32px; padding-block-start: 32px; }
+.notas-lugar--v3 .notas-grupo-lista { grid-template-columns: minmax(0, 1fr); }
+.notas-lugar--v3 .notas-grupo li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.notas-lugar--v3 .notas-grupo li > :not(.nota-sequencia) { grid-column: 2; }
+.nota-sequencia { grid-column: 1; grid-row: 1 / span 4; padding-block-start: 12px; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
 
 .notas-grupo blockquote {
   margin: 0;
@@ -128,6 +145,15 @@
 .nota-pe a:hover, .nota-pe button:hover { border-color: var(--foreground); }
 .nota-pe a:focus-visible, .nota-pe button:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
+@media (pointer: coarse) {
+  .nota-pe a,
+  .nota-pe button {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 /* O trecho leva à nota aberta. Sem sublinhado: a citação já tem chão próprio, e
    sublinhá-la a faria competir com o texto que ela carrega. */
 .nota-link { display: block; text-decoration: none; color: inherit; }
@@ -171,6 +197,11 @@
  * finge que acabou.
  */
 @media (max-width: 767px) {
+  /* A versão V3 tem especificidade maior que a regra móvel genérica. Sem esta
+     declaração, a coluna de 144px continuava no telefone e empurrava os
+     cartões para fora da tela. */
+  .notas-lugar--v3 .notas-grupo { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .notas-lugar--v3 .notas-grupo li { grid-template-columns: 28px minmax(0, 1fr); gap: 0 10px; padding: 16px; }
   .notas-lugar { inline-size: calc(100% - 32px); padding-block: 40px 80px; }
   .notas-grupo { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .notas-grupo-topo { flex-direction: row; align-items: flex-end; }

@@ -15,6 +15,7 @@ echo "[1/5] Backend"
 
 echo "[2/5] Interface e contratos"
 find contrato web/src -name '*.teste.mjs' -print0 | xargs -0 node --test
+(cd web && npm test)
 
 echo "[3/5] Build web"
 (cd web && npm ci && npm run build)

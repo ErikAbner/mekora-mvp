@@ -58,10 +58,19 @@ def test_sem_dominio_o_link_usa_o_que_o_servidor_ve(monkeypatch) -> None:
     from app.api import acesso
 
     monkeypatch.delenv("MEKORA_DOMINIO", raising=False)
-    assert acesso._base_publica(RequisicaoFalsa("http://localhost:8000/")) == "http://localhost:5180"
+    monkeypatch.delenv("MEKORA_FRONTEND_URL", raising=False)
+    assert acesso._base_publica(RequisicaoFalsa("http://localhost:8000/")) == "http://localhost:8000"
 
     monkeypatch.setenv("MEKORA_DOMINIO", "localhost")
-    assert acesso._base_publica(RequisicaoFalsa("http://localhost:8000/")) == "http://localhost:5180"
+    assert acesso._base_publica(RequisicaoFalsa("http://localhost:8000/")) == "http://localhost:8000"
+
+
+def test_vite_local_so_e_usado_quando_foi_configurado(monkeypatch) -> None:
+    from app.api import acesso
+
+    monkeypatch.delenv("MEKORA_DOMINIO", raising=False)
+    monkeypatch.setenv("MEKORA_FRONTEND_URL", "http://127.0.0.1:5180/")
+    assert acesso._base_publica(RequisicaoFalsa("http://127.0.0.1:8000/")) == "http://127.0.0.1:5180"
 
 
 # ── sem SMTP: gritar em produção, imprimir fora dela ───────────────────────

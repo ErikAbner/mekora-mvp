@@ -47,6 +47,9 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
+from defusedxml.ElementTree import fromstring as safe_xml_fromstring
+from defusedxml.common import DefusedXmlException
+
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import STORAGE_COVERS, STORAGE_TEMP
@@ -66,15 +69,22 @@ def original(job_id: int) -> Path:
 
 
 def miniatura(job_id: int) -> Path:
+    """Versão leve para listas; a capa integral continua preservada em disco."""
     return STORAGE_COVERS / str(job_id) / MINIATURA
 
 
 def _gerar_miniatura(origem: Path, destino: Path) -> Path | None:
+    """Normaliza a capa para a maior exibição do produto sem servir PNGs enormes."""
     temporario = destino.with_suffix(".tmp.webp")
     try:
         with Image.open(origem) as imagem:
             imagem = ImageOps.exif_transpose(imagem).convert("RGB")
-            imagem = ImageOps.fit(imagem, (840, 1188), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+            imagem = ImageOps.fit(
+                imagem,
+                (840, 1188),
+                method=Image.Resampling.LANCZOS,
+                centering=(0.5, 0.5),
+            )
             destino.parent.mkdir(parents=True, exist_ok=True)
             imagem.save(temporario, "WEBP", quality=82, method=6)
         temporario.replace(destino)
@@ -94,9 +104,9 @@ def _capa_embutida(job) -> Path | None:
         return None
     try:
         with zipfile.ZipFile(entrada) as zf:
-            container = ElementTree.fromstring(zf.read("META-INF/container.xml"))
+            container = safe_xml_fromstring(zf.read("META-INF/container.xml"))
             raiz = next(e.attrib["full-path"] for e in container.iter() if e.tag.endswith("rootfile"))
-            opf = ElementTree.fromstring(zf.read(raiz))
+            opf = safe_xml_fromstring(zf.read(raiz))
             itens = {e.attrib.get("id"): e for e in opf.iter() if e.tag.endswith("item")}
             item = next((e for e in itens.values() if "cover-image" in e.attrib.get("properties", "").split()), None)
             if item is None:
@@ -111,7 +121,15 @@ def _capa_embutida(job) -> Path | None:
             destino.parent.mkdir(parents=True, exist_ok=True)
             imagem.convert("RGB").save(destino, "PNG", optimize=True)
         return destino
-    except (OSError, KeyError, StopIteration, ValueError, zipfile.BadZipFile, ElementTree.ParseError):
+    except (
+        OSError,
+        KeyError,
+        StopIteration,
+        ValueError,
+        zipfile.BadZipFile,
+        ElementTree.ParseError,
+        DefusedXmlException,
+    ):
         return None
 
 
@@ -180,8 +198,12 @@ def url(job) -> str | None:
     """
     if not job.token_publico:
         return None
-    if not arquivo(job.id).exists() and promover(job) is None:
+    capa = arquivo(job.id)
+    if not capa.exists() and promover(job) is None:
         return None
+    # A miniatura nasce quando o navegador realmente a pede. Assim uma lista
+    # de 60 livros não decodifica 60 capas antes de responder; o `loading=lazy`
+    # do cliente decide quais estão perto da tela.
     return f"/storage/covers/{job.token_publico}/{MINIATURA}"
 
 

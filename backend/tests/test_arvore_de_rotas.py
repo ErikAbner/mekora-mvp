@@ -24,16 +24,28 @@ def _app():
     return app
 
 
-def test_a_arvore_acha_muito_mais_que_o_filtro_ingenuo() -> None:
-    """O número exato varia com o produto; a ORDEM DE GRANDEZA é a trava."""
+def test_a_arvore_nao_cega_com_nenhuma_forma_do_fastapi() -> None:
+    """Aceita FastAPI achatado ou aninhado, sem afrouxar a cobertura.
+
+    O 0.141 aninhava routers e fazia o filtro ingênuo ver quase nada. Versões
+    posteriores voltaram a achatar as rotas em ``app.routes``. Nos dois casos
+    a trava útil é a mesma: o andador precisa encontrar todos os caminhos
+    únicos que a aplicação realmente expõe.
+    """
     app = _app()
-    ingenuo = len([r for r in app.routes if isinstance(r, APIRoute)])
-    arvore = len(caminhos_do_app(app))
-    assert arvore >= 100, f"a arvore achou {arvore} rotas — cegou?"
-    assert arvore > ingenuo * 10, (
-        f"a arvore achou {arvore} e o filtro ingenuo {ingenuo}: perto demais. "
-        "Ou o FastAPI voltou a achatar as rotas, ou o andador parou de descer."
-    )
+    ingenuos = {r.path for r in app.routes if isinstance(r, APIRoute)}
+    arvore = set(caminhos_do_app(app))
+    assert len(arvore) >= 100, f"a arvore achou {len(arvore)} rotas — cegou?"
+    if len(ingenuos) >= 100:
+        assert arvore == ingenuos, (
+            "o FastAPI está achatado, mas o andador divergiu: "
+            f"faltam {sorted(ingenuos - arvore)}, sobram {sorted(arvore - ingenuos)}"
+        )
+    else:
+        assert len(arvore) > len(ingenuos) * 10, (
+            f"a arvore achou {len(arvore)} e o filtro ingenuo {len(ingenuos)}: "
+            "o andador pode ter parado de descer."
+        )
 
 
 def test_as_rotas_de_lote_aparecem() -> None:

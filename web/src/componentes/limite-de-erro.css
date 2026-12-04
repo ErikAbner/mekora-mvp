@@ -24,7 +24,7 @@
   max-inline-size: 56ch;
   color: var(--muted-foreground);
   font-size: 18px;
-  line-height: 28px;
+  line-height: 26px;
   text-wrap: pretty;
 }
 .falha-da-interface-acoes { display: flex; flex-wrap: wrap; gap: 16px; }

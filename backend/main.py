@@ -19,6 +19,12 @@ _local_argos_dir = _project_root / "storage" / "models" / "argos-packages"
 if "ARGOS_PACKAGES_DIR" not in os.environ:
     os.environ["ARGOS_PACKAGES_DIR"] = str(_local_argos_dir)
 
+# MiniSBD e o caminho suportado pelo produto. Alem de ser menor, ele evita que
+# a traducao carregue modelos pickle do Stanza, dependencia que o release
+# 1.11.0 do Argos prendia a uma versao vulneravel. O ambiente ainda pode
+# escolher outro modo conscientemente, mas o padrao do Mekora fecha por falta.
+os.environ.setdefault("ARGOS_CHUNK_TYPE", "MINISBD")
+
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse

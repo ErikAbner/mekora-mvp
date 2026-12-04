@@ -70,6 +70,22 @@ def test_leaves_valid_epub_untouched(tmp_path: Path) -> None:
     assert epub.read_bytes() == before
 
 
+def test_rejects_xml_entities_without_expanding_them(tmp_path: Path) -> None:
+    epub = tmp_path / "entity.epub"
+    hostile = '''<?xml version="1.0"?>
+<!DOCTYPE html [<!ENTITY repeated "conteudo">]>
+<html xmlns="http://www.w3.org/1999/xhtml"><body>&repeated;</body></html>'''
+    with zipfile.ZipFile(epub, "w") as archive:
+        archive.writestr("mimetype", "application/epub+zip")
+        archive.writestr("chapter.xhtml", hostile)
+    before = epub.read_bytes()
+
+    result = repair_displaced_figures(epub)
+
+    assert result == result.__class__()
+    assert epub.read_bytes() == before
+
+
 def test_explicit_donor_can_cross_uncaptioned_figures(tmp_path: Path) -> None:
     epub = tmp_path / "malformed-book.epub"
     _write_epub(

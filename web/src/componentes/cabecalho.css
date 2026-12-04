@@ -73,13 +73,79 @@
   background: var(--foreground);
   color: var(--background);
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   line-height: 1;
 }
-.lote-global-recolhido span { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
-.lote-global-recolhido.tem-erro { border-inline-start: 4px solid var(--destructive); }
-.lote-global-recolhido.terminou { border-inline-start: 4px solid var(--success); }
+.lote-global-recolhido .atividade-rotulo {
+  display: inline-grid;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.atividade-rotulo > span { grid-area: 1 / 1; }
+.atividade-rotulo-reserva { visibility: hidden; }
+.lote-global-recolhido.tem-erro,
+.lote-global-recolhido.terminou {
+  box-shadow: inset 3px 0 var(--atividade-borda), 0 8px 24px rgb(0 0 0 / 0.10);
+}
+.lote-global-recolhido.tem-erro { --atividade-borda: var(--destructive); }
+.lote-global-recolhido.terminou { --atividade-borda: var(--success); }
 .lote-global-recolhido:hover { border-color: var(--foreground); }
+.lote-global-recolhido.atividade-pilula {
+  inset-inline-start: auto;
+  inset-inline-end: 32px;
+  transform: none;
+  max-inline-size: min(300px, calc(100vw - 64px));
+  background: var(--foreground);
+  color: var(--background);
+  border-color: var(--foreground);
+}
+.lote-global-recolhido.atividade-pilula strong { background: var(--background); color: var(--foreground); }
+.lote-global-recolhido.atividade-pilula .atividade-rotulo { color: inherit; }
+
+/* A atividade abre como painel sobreposto, não como uma barra que rouba a
+ * largura ou cobre o fim de todas as páginas. O conteúdo continua com a mesma
+ * geometria enquanto a pessoa consulta ou recolhe o acompanhamento. */
+.atividade-painel {
+  position: fixed;
+  z-index: 90;
+  inset-block: 136px 24px;
+  inset-inline-end: 32px;
+  inline-size: min(430px, calc(100vw - 64px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 22px 70px rgb(0 0 0 / .2);
+}
+.atividade-painel > header { display: flex; justify-content: space-between; gap: 20px; padding: 24px; border-block-end: 1px solid var(--border); }
+.atividade-painel > header > div { min-inline-size: 0; }
+.atividade-painel-sobre { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; line-height: 18px; text-transform: uppercase; letter-spacing: .08em; }
+.atividade-painel h2 { margin: 4px 0 0; font-size: 24px; line-height: 32px; font-weight: 540; }
+.atividade-painel header p { margin: 6px 0 0; color: var(--muted-foreground); font-size: 14px; line-height: 22px; }
+.atividade-painel header button { flex: none; inline-size: 40px; block-size: 40px; border: 0; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 24px; cursor: pointer; }
+.atividade-painel header button:hover { background: var(--muted); color: var(--foreground); }
+.atividade-painel-lista { display: grid; gap: 8px; padding: 12px; overflow-y: auto; }
+.atividade-painel-lista article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 16px; border-inline-start: 5px solid var(--warning); background: var(--card); }
+.atividade-painel-lista article.sucesso { border-color: var(--success); }
+.atividade-painel-lista article.erro { border-color: var(--destructive); }
+.atividade-painel-lista article.interrompido { border-color: var(--muted-foreground); }
+.atividade-painel-lista article > div { display: grid; gap: 4px; min-inline-size: 0; }
+.atividade-painel-lista strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 22px; }
+.atividade-painel-lista span { color: var(--muted-foreground); font-size: 14px; line-height: 22px; }
+.atividade-painel-lista b { font-family: var(--font-mono); font-size: 12px; line-height: 22px; font-weight: 500; }
+.atividade-painel-progresso { grid-column: 1 / -1; display: block; block-size: 5px; overflow: hidden; background: var(--muted); }
+.atividade-painel-progresso i { display: block; block-size: 100%; background: var(--foreground); }
+.atividade-painel-progresso.indeterminado i { inline-size: 34%; animation: atividade-global 1.4s cubic-bezier(.4, 0, .2, 1) infinite; }
+.atividade-painel > footer { margin-block-start: auto; padding: 20px 24px; border-block-start: 1px solid var(--border); }
+.atividade-painel > footer p { margin: 0 0 14px; color: var(--muted-foreground); font-size: 14px; line-height: 22px; }
+.atividade-painel > footer div { display: flex; gap: 10px; flex-wrap: wrap; }
+.atividade-painel > footer :where(a, button) { min-block-size: 40px; padding: 8px 14px; border: 1px solid var(--border); background: transparent; color: var(--foreground); font: inherit; font-size: 14px; line-height: 22px; text-decoration: none; cursor: pointer; }
+.atividade-painel > footer a { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
 .lote-global-conteudo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -140,6 +206,8 @@
     inline-size: calc(100vw - 32px);
   }
   .lote-global-recolhido { inset-block-end: 88px; max-inline-size: calc(100vw - 32px); inline-size: auto; }
+  .lote-global-recolhido.atividade-pilula { inset-inline-end: 16px; inset-block-end: 88px; }
+  .atividade-painel { inset: 16px 16px 88px; inline-size: auto; }
   .lote-global-conteudo { padding: 16px; }
   .lote-global-detalhe { white-space: nowrap; }
 }
@@ -322,6 +390,56 @@ a.acao.active { background: var(--muted); color: var(--foreground); }
   }
 }
 
+/* Em tablets na vertical, comprimir cinco destinos e a busca na mesma linha
+ * cria uma barra de desktop em miniatura: os rótulos se encostam e a navegação
+ * compete com a tarefa da página. Entre 768 e 1023px usamos a composição de
+ * aplicativo: ferramentas no topo e destinos persistentes ao alcance na base.
+ * O Canvas continua presente aqui — ele só sai no telefone, conforme a decisão
+ * do produto — e nenhum destino muda de lugar entre páginas. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .cabecalho {
+    position: relative;
+    will-change: auto;
+    padding: 16px;
+  }
+
+  .cabecalho.recolhido {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cabecalho-lugares {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding: 8px 24px calc(8px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-block-start: 1px solid var(--border);
+    background: var(--background);
+    box-shadow: 0 -8px 22px rgb(0 0 0 / 0.08);
+  }
+
+  .cabecalho-lugares .lugar {
+    min-block-size: 64px;
+    padding: 8px 12px;
+  }
+
+  .cabecalho-acoes,
+  .cabecalho-acoes:has(.busca-caixa:focus-within),
+  .cabecalho-acoes:has(.busca-painel) {
+    flex: 1 1 100%;
+    inline-size: 100%;
+    gap: 24px;
+  }
+
+  body { padding-block-end: calc(88px + env(safe-area-inset-bottom, 0px)); }
+
+  .lote-global,
+  .lote-global-recolhido { inset-block-end: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* ---- no telefone ---------------------------------------------------------
  *
  * O cabecalho nao tinha media query nenhuma: quatro lugares de 130px mais a
@@ -427,7 +545,13 @@ a.acao.active { background: var(--muted); color: var(--foreground); }
    * conferencia de 390 por fechada. */
   .cabecalho-acoes,
   .cabecalho-acoes:has(.busca-caixa:focus-within),
-  .cabecalho-acoes:has(.busca-painel) { flex: 1 1 auto; gap: 8px; inline-size: auto; }
+  .cabecalho-acoes:has(.busca-painel) {
+    flex: 1 1 auto;
+    gap: 8px;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
   /* E O CAMPO VOLTA A CRESCER. No computador ele tem largura propria — sobram
    * 264px dentro da caixa de 476, e por isso `flex: 0 1 auto` la em cima. Sem
    * a caixa fixa, esse mesmo `0 1 auto` deixava o campo com a largura do

@@ -548,7 +548,7 @@ function PaginaCanvas() {
 
 function PaginaEstudos() {
   const {
-    estudos, erro, criar, mudar, apagar, reunir, tirar, recarregar,
+    estudos, erro, carregando, criar, mudar, apagar, reunir, tirar, recarregar,
     buscar, carregarMais, temMais, total, notaIdsReunidas,
   } = usarEstudos();
   const [notas, setNotas] = useState([]);
@@ -598,6 +598,7 @@ function PaginaEstudos() {
       gruposCanvas={gruposCanvas}
       livros={livros}
       erro={erro}
+      carregando={carregando}
       aoCriar={criar}
       aoMudar={mudar}
       aoApagar={apagar}
@@ -788,6 +789,7 @@ function AreaDaConta({ pessoa }) {
       <Cabecalho />
       <GavetaDeSecao titulo="Sua conta">
         <div className="conta">
+          <h1 className="visualmente-oculto">Conta</h1>
           <MenuDaConta pessoa={pessoa} />
           <Outlet />
         </div>

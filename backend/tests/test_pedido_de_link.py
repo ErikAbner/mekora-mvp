@@ -37,6 +37,9 @@ esse par que mostra que o teto novo não pagou o silêncio da rota como preço.
 
 from __future__ import annotations
 
+import logging
+import smtplib
+
 import pytest
 
 from app.api.vazao import LINKS_POR_ORIGEM
@@ -66,6 +69,26 @@ def sem_smtp(monkeypatch):
 
 def _pedir(client, email, cabecalhos=None):
     return client.post("/entrar/pedir", json={"email": email}, headers=cabecalhos or {})
+
+
+def test_falha_smtp_fica_observavel_sem_vazar_pedido(monkeypatch, caplog) -> None:
+    """A resposta continua neutra, mas o operador deixa de trabalhar no escuro."""
+    from app.api import acesso
+    from app.services import acesso_service
+
+    email = "pessoa-secreta@exemplo.com"
+    token = "token-que-nao-pode-ir-ao-log"
+
+    def recusar(*_args, **_kwargs):
+        raise smtplib.SMTPAuthenticationError(535, b"credentials rejected")
+
+    monkeypatch.setattr(acesso_service, "enviar_link", recusar)
+    with caplog.at_level(logging.ERROR, logger="mekora.acesso"):
+        acesso._mandar_o_link(email, token, "http://127.0.0.1:8000")
+
+    assert "autenticação SMTP recusada" in caplog.text
+    assert email not in caplog.text
+    assert token not in caplog.text
 
 
 def test_enderecos_diferentes_nao_zeram_a_contagem(client_cru) -> None:

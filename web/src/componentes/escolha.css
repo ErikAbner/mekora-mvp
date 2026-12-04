@@ -1,14 +1,25 @@
 .escolha {
+  margin: 0; padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+/* A moldura é da superfície, não do `fieldset`.
+ *
+ * O navegador abre a borda de um `fieldset` ao redor da `legend`. Com uma
+ * legenda larga, o resultado eram duas linhas curtas ao lado do título. A
+ * superfície interna mantém a borda inteira, enquanto o `fieldset` preserva o
+ * agrupamento semântico dos rádios. */
+.escolha-superficie {
   display: flex; flex-direction: column; gap: 40px;
-  margin: 0; padding: 40px;
+  padding: 40px;
   border: 1px solid var(--border);
-  /* Raio zero: e estrutura. */
   border-radius: 0;
 }
 
-.escolha legend {
+.escolha-cabecalho {
   display: flex; flex-direction: column; gap: 16px;
-  padding: 0; float: left; inline-size: 100%;
+  min-inline-size: 0;
 }
 .escolha-titulo {
   font-size: 24px; line-height: 32px;   /* Body/Large */
@@ -21,7 +32,7 @@
   text-wrap: pretty;
 }
 
-.escolha-opcoes { display: flex; flex-direction: column; gap: 32px; clear: both; }
+.escolha-opcoes { display: flex; flex-direction: column; gap: 32px; }
 
 .opcao {
   display: flex; align-items: center; gap: 40px;
@@ -72,10 +83,10 @@
 }
 
 @media (max-width: 1023px) {
-  .escolha { padding: 24px; gap: 24px; }
+  .escolha-superficie { padding: 24px; gap: 24px; }
   .escolha-opcoes { gap: 24px; }
   .opcao { gap: 24px; }
-  .escolha-titulo { font-size: 20px; line-height: 28px; }
+  .escolha-titulo { font-size: 20px; line-height: 30px; }
   .opcao-rotulo { font-size: 18px; line-height: 26px; }
 }
 

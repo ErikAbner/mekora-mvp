@@ -79,6 +79,9 @@ def _declarados():
         linha = linha.split("#")[0].strip()
         if not linha or linha.startswith("-"):
             continue
+        # Dependencia PEP 508 por URL: "pacote @ https://...". O importavel e
+        # o nome antes do @; tratar a URL como nome esconderia a verificacao.
+        linha = linha.split(" @ ", 1)[0].strip()
         nome = re.split(r"[<>=!\[;]", linha)[0].strip().lower()
         if nome:
             yield nome
@@ -105,3 +108,19 @@ def test_a_lista_de_excecoes_nao_cresceu_sozinha():
     o AMBIENTE — não sobre ser inconveniente instalar."""
     for nome, razao in FORA.items():
         assert razao and len(razao) > 20, f"{nome} está fora sem razão escrita"
+
+
+def test_argos_nao_reintroduz_stanza_vulneravel():
+    """A tradução usa MiniSBD; Stanza não deve voltar como dependência fixa.
+
+    O release Argos 1.11.0 instala Stanza 1.10.1, atingido por vulnerabilidades
+    de carregamento de modelos. Fixar commit e hash torna a exceção auditável e
+    impede que uma troca aparentemente inocente reverta a correção.
+    """
+    requisitos = REQUISITOS.read_text()
+    assert "17ed1a9b055c5ba1b51d76b683bbb0c64e2a4a88" in requisitos
+    assert "sha256=f9d3e93c499edbe1485bdff14107ca11dded4771a802e81309be75b9683bb9cc" in requisitos
+    assert not any(
+        linha.strip().lower().startswith("stanza")
+        for linha in requisitos.splitlines()
+    )

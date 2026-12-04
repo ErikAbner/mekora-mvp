@@ -30,37 +30,48 @@ import "./escolha.css";
 export function Escolha({ titulo, explicacao, opcoes, valor, aoTrocar, nome, aviso }) {
   const id = useId();
   const grupo = nome ?? id;
+  const explicacaoId = explicacao ? `${id}-explicacao` : null;
+  const avisoId = aviso ? `${id}-aviso` : null;
+  const descritosPor = [explicacaoId, avisoId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <fieldset className="escolha">
-      {/* `fieldset` e `legend` não são decoração: são o que faz o leitor de tela
-          anunciar o título do grupo antes de cada opção. Um `<p>` solto acima
-          das opções fica órfão. */}
-      <legend>
-        <span className="escolha-titulo">{titulo}</span>
-        {explicacao && <span className="escolha-explicacao">{explicacao}</span>}
-        {/* DENTRO da `legend` de propósito: assim o leitor de tela anuncia o
-            aviso ANTES das opções, e não depois de a pessoa ter escolhido. */}
-        {aviso && <span className="escolha-aviso">{aviso}</span>}
-      </legend>
+    <fieldset className="escolha" aria-describedby={descritosPor}>
+      {/* A legenda semântica continua nativa, mas não desenha a moldura.
+       *
+       * `legend` recorta a borda do próprio `fieldset` por definição do
+       * navegador. Quando ela ocupava 100% da largura, sobravam duas meias
+       * linhas ao lado do título — pareciam erro de renderização e quebravam a
+       * leitura do grupo. A moldura agora pertence à superfície interna; a
+       * legenda continua sendo anunciada antes de cada rádio. */}
+      <legend className="visualmente-oculto">{titulo}</legend>
 
-      <div className="escolha-opcoes">
-        {opcoes.map((o) => (
-          <label key={o.id} className="opcao">
-            <input
-              type="radio"
-              name={grupo}
-              value={o.id}
-              checked={valor === o.id}
-              onChange={() => aoTrocar?.(o.id)}
-            />
-            <span className="marca" aria-hidden="true" />
-            <span className="opcao-texto">
-              <span className="opcao-rotulo">{o.rotulo}</span>
-              {o.detalhe && <span className="opcao-detalhe">{o.detalhe}</span>}
-            </span>
-          </label>
-        ))}
+      <div className="escolha-superficie">
+        <div className="escolha-cabecalho">
+          {/* O título visual repete a legenda somente para a vista. Escondê-lo
+              de quem ouve impede que o mesmo nome seja anunciado duas vezes. */}
+          <span className="escolha-titulo" aria-hidden="true">{titulo}</span>
+          {explicacao && <span id={explicacaoId} className="escolha-explicacao">{explicacao}</span>}
+          {aviso && <span id={avisoId} className="escolha-aviso">{aviso}</span>}
+        </div>
+
+        <div className="escolha-opcoes">
+          {opcoes.map((o) => (
+            <label key={o.id} className="opcao">
+              <input
+                type="radio"
+                name={grupo}
+                value={o.id}
+                checked={valor === o.id}
+                onChange={() => aoTrocar?.(o.id)}
+              />
+              <span className="marca" aria-hidden="true" />
+              <span className="opcao-texto">
+                <span className="opcao-rotulo">{o.rotulo}</span>
+                {o.detalhe && <span className="opcao-detalhe">{o.detalhe}</span>}
+              </span>
+            </label>
+          ))}
+        </div>
       </div>
     </fieldset>
   );

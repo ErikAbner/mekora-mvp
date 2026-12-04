@@ -177,6 +177,13 @@
 .canvas-zoom button:focus-visible { outline: 1px solid var(--foreground); outline-offset: -2px; }
 .canvas-zoom-valor { min-inline-size: 56px; font-size: 20px; line-height: 30px; font-variant-numeric: tabular-nums; }
 
+@media (pointer: coarse) {
+  .canvas-zoom button {
+    min-inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
 .canvas-vazio {
   position: absolute;
   inset-inline: 0;
@@ -633,6 +640,25 @@
   touch-action: none;
 }
 
+/* A seção precisa ser reconhecida como grupo antes de a pessoa ler o nome ou
+ * passar o ponteiro. A nova versão fortalece território e identidade sem
+ * bloquear os cartões: a área continua atrás, e somente a faixa recebe o peso
+ * visual adicional. */
+.canvas-grupos--v3 .canvas-secao.com-nome { gap: 12px; }
+.canvas-grupos--v3 .canvas-secao.com-nome .canvas-secao-area {
+  border: 2px solid color-mix(in srgb, var(--foreground) 28%, var(--border));
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  box-shadow: inset 0 0 0 8px color-mix(in srgb, var(--background) 42%, transparent);
+}
+.canvas-grupos--v3 .canvas-secao.com-nome .canvas-secao-faixa {
+  min-block-size: 44px;
+  padding: 7px 10px;
+  border-inline-start: 4px solid var(--foreground);
+  background: var(--card);
+}
+.canvas-grupos--v3 .canvas-secao-nome { font-weight: 540; }
+.canvas-grupos--v3 .canvas-secao-contagem { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+
 .canvas-secao-faixa {
   flex: none;
   position: relative;
@@ -716,6 +742,17 @@
 }
 .canvas-secao-dissolver:hover { color: var(--foreground); }
 .canvas-secao-dissolver:focus-visible { outline: 1px solid var(--foreground); outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  .canvas-secao-nome,
+  .canvas-secao-dissolver,
+  .nota-menu-botao {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .nota-menu-botao { min-inline-size: 44px; justify-content: center; }
+}
 
 /* O RISCO DO CANTO E SO AVISO, e nao mais o unico lugar que estica.
  *

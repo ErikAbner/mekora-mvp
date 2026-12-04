@@ -350,6 +350,14 @@
 .arquivo-preparo a:hover { border-color: var(--foreground); }
 .arquivo-preparo a:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
+@media (pointer: coarse) {
+  .arquivo-preparo a {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 /* ─── O cartao "Continue", e as duas faixas de capas ────────────────────────
  *
  * Nos 895:9348 e 895:9981. A Mesa terminava na fila; o desenho a continua com o

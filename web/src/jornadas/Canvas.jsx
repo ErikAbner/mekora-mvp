@@ -10,6 +10,7 @@ import { DESTAQUES } from "./Leitura.jsx";
 import { linkDe, usarPrevia } from "./previa.js";
 import "./canvas.css";
 import { CapaDeReserva } from "../componentes/CapaDeReserva.jsx";
+import { experimentoAtivo } from "../config/experimentos.js";
 
 
 /* O Canvas: onde as notas se ligam umas às outras.
@@ -1284,6 +1285,7 @@ function Secao({ secao, quantidade = 0, ordem = 0, aoMudar, aoApagar, escala, na
 }
 
 export function Canvas({ nos = [], ligacoes = [], secoes = [], livros = [], acervo = [], notas = [], erro, aoTrazer, aoTrazerMidia, aoTrazerLivro, aoMoverLivro, aoTirarLivro, aoMover, aoTirar, aoLigar, aoDesligar, aoCriarSecao, aoMudarSecao, aoDissolverSecao, aoDevolverSecao, aoEditarNota }) {
+  const gruposV3 = experimentoAtivo("canvas_grupos_v3");
   /* PERFIL SOB DEMANDA. Ligado por `window.__canvasPerfil = true`, mede o corpo
    * do desenho ate o commit — que e onde o custo de um gesto com 123 objetos
    * aparece, e nao dentro do meu manipulador. Desligado, custa uma comparacao. */
@@ -3384,10 +3386,11 @@ export function Canvas({ nos = [], ligacoes = [], secoes = [], livros = [], acer
        borda e o cabeçalho FLUTUA sobre ele. O `895:6938` põe as duas caixas dele
        como `absolute` a 16px dos cantos — e não como a barra de 32 das outras
        telas —, porque aqui a página inteira é o plano. */
-    <div className="mesa chao canvas-com-cabecalho-solto">
+    <div className={`mesa chao canvas-com-cabecalho-solto${gruposV3 ? " canvas-grupos--v3" : ""}`}>
       <Cabecalho lugar="canvas" />
 
       <section className="canvas">
+        <h1 className="visualmente-oculto">Canvas</h1>
         {/* A BARRA DE FERRAMENTAS, FLUTUANDO À ESQUERDA — nó 895:6938.
          *
          * O que havia aqui era um título "Canvas", um parágrafo explicando o que

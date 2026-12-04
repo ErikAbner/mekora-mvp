@@ -1,5 +1,12 @@
 /* Os formatos que o produto aceita, em chips.
  */
+.formatos-area {
+  display: grid;
+  max-inline-size: 100%;
+}
+.formatos-area > .formatos { grid-area: 1 / 1; align-content: start; }
+.formatos-reserva { visibility: hidden; }
+.formatos-reserva.aguardando { visibility: visible; }
 .formatos {
   display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
   margin: 0; padding: 0; list-style: none;
@@ -17,4 +24,9 @@
   font-size: 14px;            /* Label/Small */
   line-height: 22px;
   text-transform: uppercase;
+}
+.formatos-reserva li { inline-size: 78px; block-size: 42px; }
+.formatos-reserva.aguardando li {
+  background: var(--muted);
+  border-color: transparent;
 }

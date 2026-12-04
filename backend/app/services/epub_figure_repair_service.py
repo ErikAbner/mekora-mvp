@@ -25,6 +25,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from defusedxml.ElementTree import fromstring as safe_xml_fromstring
+from defusedxml.common import DefusedXmlException
+
 
 @dataclass(frozen=True)
 class FigureRepairResult:
@@ -72,8 +75,8 @@ def repair_displaced_figures(
             if Path(name).suffix.lower() not in {".xhtml", ".html", ".htm"}:
                 continue
             try:
-                root = ET.fromstring(source.read(name))
-            except ET.ParseError:
+                root = safe_xml_fromstring(source.read(name))
+            except (ET.ParseError, DefusedXmlException):
                 continue
             tree = ET.ElementTree(root)
             documents[name] = (tree, root)

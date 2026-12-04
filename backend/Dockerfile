@@ -61,7 +61,8 @@ USER mekora
 # qualquer processo rodando este codigo escrevia no mesmo disco — inclusive um
 # servidor de prova apontado para um banco descartavel.
 ENV MEKORA_STORAGE=/app/storage \
-    ARGOS_PACKAGES_DIR=/app/storage/models/argos-packages
+    ARGOS_PACKAGES_DIR=/app/storage/models/argos-packages \
+    ARGOS_CHUNK_TYPE=MINISBD
 
 VOLUME ["/app/storage"]
 EXPOSE 8000

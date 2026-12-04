@@ -20,35 +20,44 @@
   localStorage.removeItem(recolhido);
   emitir([item()]);
   await esperar();
-  const abriu = Boolean(document.querySelector(".lote-global"));
-  document.querySelector(".lote-global-fechar")?.click();
+  const iniciouCompacta = Boolean(document.querySelector(".atividade-pilula"));
+  document.querySelector(".atividade-pilula")?.click();
   await esperar();
-  const recolheu = Boolean(document.querySelector(".lote-global-recolhido"));
+  const abriu = Boolean(document.querySelector(".atividade-painel"));
+  document.querySelector('.atividade-painel [aria-label="Recolher atividade"]')?.click();
+  await esperar();
+  const recolheu = Boolean(document.querySelector(".atividade-pilula"));
   const persistiu = localStorage.getItem(recolhido) === "1";
 
   document.querySelector('.lugar[href="/estante"]')?.click();
   await esperar(450);
-  const continuouRecolhido = location.pathname === "/estante" && Boolean(document.querySelector(".lote-global-recolhido"));
-  document.querySelector(".lote-global-recolhido")?.click();
+  const continuouRecolhido = location.pathname === "/estante" && Boolean(document.querySelector(".atividade-pilula"));
+  document.querySelector(".atividade-pilula")?.click();
   await esperar();
-  const reabriu = Boolean(document.querySelector(".lote-global"));
+  const reabriu = Boolean(document.querySelector(".atividade-painel"));
 
   emitir([item("sucesso")]);
   await esperar();
-  const sucessoVisivel = Boolean(document.querySelector(".lote-global.terminou"));
-  document.querySelector(".lote-global-fechar")?.click();
+  const conclusaoCompacta = document.querySelector(".atividade-pilula.terminou");
+  conclusaoCompacta?.click();
   await esperar();
-  const sucessoDispensado = !document.querySelector(".lote-global, .lote-global-recolhido")
+  const sucessoVisivel = Boolean(conclusaoCompacta && document.querySelector(".atividade-painel.terminou"));
+  [...document.querySelectorAll('.atividade-painel button')]
+    .find((botao) => /dispensar concluídos/i.test(botao.textContent || ''))?.click();
+  await esperar();
+  const sucessoDispensado = !document.querySelector(".atividade-painel, .atividade-pilula")
     && JSON.parse(localStorage.getItem(chave) || "[]").length === 0;
 
   emitir([item("erro")]);
   await esperar();
-  const erro = document.querySelector(".lote-global.tem-erro");
+  document.querySelector(".atividade-pilula.tem-erro")?.click();
+  await esperar();
+  const erro = document.querySelector(".atividade-painel.tem-erro");
   const erroRecuperavel = Boolean(erro?.querySelector('a[href="/mesa"]'));
 
   localStorage.removeItem(chave);
   localStorage.removeItem(recolhido);
   window.dispatchEvent(new CustomEvent("mekora:atividades"));
 
-  return { abriu, recolheu, persistiu, continuouRecolhido, reabriu, sucessoVisivel, sucessoDispensado, erroRecuperavel };
+  return { iniciouCompacta, abriu, recolheu, persistiu, continuouRecolhido, reabriu, sucessoVisivel, sucessoDispensado, erroRecuperavel };
 })()

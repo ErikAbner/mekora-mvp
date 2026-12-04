@@ -18,6 +18,7 @@ import "./preparo.css";
 import { Icone } from "../componentes/Icone.jsx";
 import { CapaDeReserva } from "../componentes/CapaDeReserva.jsx";
 import { GavetaDeSecao } from "../componentes/GavetaDeSecao.jsx";
+import { experimentoAtivo } from "../config/experimentos.js";
 
 function MolduraPreparo({ children, recuperacao = false }) {
   return (
@@ -242,12 +243,25 @@ const ROTULO_PROBLEMA_PAGINA = {
 function PaginasParaConferir({ job, compacto = false, aoReprocessar, reprocessando }) {
   const paginas = job?.quality_manifest?.paginas;
   if (!Array.isArray(paginas) || paginas.length === 0) return null;
+  const revisaoV3 = experimentoAtivo("qualidade_revisao_v3");
+  const contagens = paginas.reduce((total, pagina) => {
+    for (const problema of pagina.problemas ?? []) total[problema] = (total[problema] ?? 0) + 1;
+    return total;
+  }, {});
   const origem = job.quality_manifest.origem === "ocr"
     ? "depois do reconhecimento"
     : "no arquivo original";
 
   return (
-    <details className={`preparo-paginas-qualidade${compacto ? " compacto" : ""}`} open={!compacto && paginas.length <= 6}>
+    <div className={revisaoV3 ? "preparo-qualidade-v3" : undefined}>
+      {revisaoV3 && (
+        <div className="preparo-qualidade-resumo" aria-label="Resumo da qualidade da conversão">
+          <div><b>{Math.max(0, Number(job.page_count || 0) - paginas.length)}</b><span>páginas sem alerta</span></div>
+          <div><b>{contagens.sem_texto ?? 0}</b><span>sem texto pesquisável</span></div>
+          <div><b>{(contagens.nao_abriu ?? 0) + (contagens.texto_suspeito ?? 0)}</b><span>com perda ou texto suspeito</span></div>
+        </div>
+      )}
+    <details className={`preparo-paginas-qualidade${compacto ? " compacto" : ""}${revisaoV3 ? " preparo-paginas-qualidade--v3" : ""}`} open={revisaoV3 || (!compacto && paginas.length <= 6)}>
       <summary>
         {paginas.length === 1 ? "1 página para conferir" : `${paginas.length} páginas para conferir`}
       </summary>
@@ -263,7 +277,7 @@ function PaginasParaConferir({ job, compacto = false, aoReprocessar, reprocessan
             : null;
           const podeReprocessar = !(item.problemas ?? []).includes("nao_abriu") && aoReprocessar;
           return (
-            <li key={`${numero}-${motivos}`}>
+            <li key={`${numero}-${motivos}`} data-problema={(item.problemas ?? []).includes("nao_abriu") ? "erro" : "atencao"}>
               <span><strong>Página {numero}</strong>{motivos ? ` — ${motivos}` : ""}</span>
               <span className="preparo-paginas-acoes">
                 {url && <a className="botao secundaria" href={url} target="_blank" rel="noreferrer">Abrir página</a>}
@@ -278,6 +292,7 @@ function PaginasParaConferir({ job, compacto = false, aoReprocessar, reprocessan
         })}
       </ul>
     </details>
+    </div>
   );
 }
 

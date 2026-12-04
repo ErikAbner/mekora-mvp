@@ -4,7 +4,9 @@ O que decide se isto é seguro ou teatro está em `acesso_service.py`. Aqui fica
 as decisões de porta: o que a resposta conta, e como o cookie é escrito.
 """
 
+import logging
 import os
+import smtplib
 import time
 from typing import Optional
 
@@ -30,6 +32,7 @@ from app.api.vazao import limitar_links
 from app.services import acesso_service
 
 router = APIRouter()
+logger = logging.getLogger("mekora.acesso")
 
 COOKIE = "mekora_sessao"
 
@@ -182,8 +185,14 @@ def _mandar_o_link(email: str, token: str, base: str) -> None:
     """
     try:
         acesso_service.enviar_link(email, token, base)
+    except smtplib.SMTPAuthenticationError:
+        # A resposta pública continua idêntica, mas o operador precisa saber
+        # por que ninguém recebe. Endereço e token nunca entram no registro.
+        logger.error("Link de acesso não enviado: autenticação SMTP recusada.")
+    except (OSError, smtplib.SMTPException):
+        logger.error("Link de acesso não enviado: servidor SMTP indisponível.")
     except Exception:
-        pass
+        logger.exception("Link de acesso não enviado por falha interna, sem dados do pedido.")
 
 
 def _base_publica(request: Request) -> str:
@@ -201,14 +210,11 @@ def _base_publica(request: Request) -> str:
     if interface:
         return interface
 
-    # Em desenvolvimento a API vive em :8000 e a interface atual em :5180.
-    # Usar `request.base_url` aqui fazia o e-mail abrir diretamente o servidor
-    # da API — que ainda tinha uma cópia do painel legado — e a pessoa parecia
-    # ter entrado em outro produto. Cookie não é separado por porta, portanto o
-    # link pode passar pelo proxy do Vite e a sessão continua chegando à API.
-    host = request.url.hostname
-    if host in {"127.0.0.1", "localhost"}:
-        return f"{request.url.scheme}://{host}:5180"
+    # A instalação local de verdade serve API E interface compilada na mesma
+    # porta (8000). A antiga regra forçava 5180, que só existe quando alguém
+    # iniciou o Vite manualmente; o e-mail chegava, mas abria uma porta fechada
+    # e o único caminho para renovar a sessão parecia "link inválido". Quem
+    # desenvolve com Vite continua podendo declarar MEKORA_FRONTEND_URL.
     return str(request.base_url).rstrip("/")
 
 

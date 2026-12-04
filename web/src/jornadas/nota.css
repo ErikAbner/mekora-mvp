@@ -1,4 +1,5 @@
 .nota-pagina {
+  inline-size: 100%;
   max-inline-size: 920px;
   margin: 0 auto;
   padding: 56px 40px 96px;

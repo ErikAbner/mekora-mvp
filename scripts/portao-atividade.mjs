@@ -4,6 +4,7 @@ let bruto = "";
 for await (const pedaco of process.stdin) bruto += pedaco;
 const medida = JSON.parse(bruto);
 const esperado = [
+  ["iniciouCompacta", "atividade nova não começou no indicador compacto"],
   ["abriu", "atividade nova não abriu"],
   ["recolheu", "atividade em curso não recolheu"],
   ["persistiu", "preferência recolhida não foi guardada"],

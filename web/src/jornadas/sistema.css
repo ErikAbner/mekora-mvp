@@ -66,12 +66,13 @@
 }
 /* Escolha e Campo sao largos: eles ocupam a linha inteira do palco. */
 .estado:has(.escolha), .estado:has(.campo) { flex: 1 1 340px; }
+.estado.amplo { flex-basis: 100%; }
 .estado:has(.escolha) .estado-palco,
 .estado:has(.campo) .estado-palco { align-items: stretch; }
 .estado .campo, .estado .escolha { inline-size: 100%; }
 
-.tintas, .corpos, .icones { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 20px; }
-.tintas li, .corpos li, .icones li {
+.tintas, .icones { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 20px; }
+.tintas li, .icones li {
   display: flex; flex-direction: column; gap: 8px; align-items: center;
   min-inline-size: 92px;
 }
@@ -80,7 +81,7 @@
   border: 1px solid var(--border);
 }
 .tinta-nome { font-size: 14px; line-height: 22px; color: var(--foreground); }
-.tintas code, .corpos code {
+.tintas code {
   font-size: 14px; line-height: 22px;
   color: var(--muted-foreground);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -88,13 +89,83 @@
 /* O rotulo do icone e o que ele QUER DIZER, e por isso e texto e nao codigo. O
  * nome do arquivo vive no `title`. */
 .icones span { font-size: 14px; line-height: 22px; color: var(--muted-foreground); text-align: center; }
-.corpos li > span:first-child, .icones li > .icone { color: var(--foreground); }
+.icones li > .icone { color: var(--foreground); }
 .icones li { min-inline-size: 76px; }
+
+.tipografia-papeis {
+  margin: 0; padding: 0; list-style: none;
+  display: grid; gap: 0;
+  border-block-start: 1px solid var(--border);
+}
+.tipo-papel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 24px;
+  align-items: baseline;
+  padding-block: 24px;
+  border-block-end: 1px solid var(--border);
+}
+.tipo-amostra { min-inline-size: 0; font-weight: var(--tipo-peso); text-wrap: balance; }
+.tipo-meta { display: flex; flex-direction: column; gap: 2px; align-self: start; }
+.tipo-meta strong { font-size: 14px; line-height: 22px; font-weight: 540; }
+.tipo-meta code { font-family: var(--font-mono); font-size: 14px; line-height: 22px; color: var(--muted-foreground); }
+.tipo-medida-mobile { display: none; }
+
+.tipo-papel--display-large .tipo-amostra { font-size: 64px; line-height: 72px; }
+.tipo-papel--heading-xl .tipo-amostra { font-size: 48px; line-height: 56px; }
+.tipo-papel--heading-lg .tipo-amostra { font-size: 40px; line-height: 48px; }
+.tipo-papel--heading-md .tipo-amostra { font-size: 32px; line-height: 40px; }
+.tipo-papel--heading-sm .tipo-amostra { font-size: 28px; line-height: 36px; }
+.tipo-papel--heading-xs .tipo-amostra,
+.tipo-papel--body-large .tipo-amostra { font-size: 24px; line-height: 32px; }
+.tipo-papel--body-medium .tipo-amostra { font-size: 20px; line-height: 30px; }
+.tipo-papel--label-large .tipo-amostra { font-size: 18px; line-height: 26px; }
+.tipo-papel--body-small .tipo-amostra { font-size: 16px; line-height: 24px; }
+.tipo-papel--label-small .tipo-amostra { font-size: 14px; line-height: 22px; }
+
+.tipo-estresse {
+  max-inline-size: 68ch;
+  padding: 32px;
+  border: 1px solid var(--border);
+  background: var(--background-secondary);
+}
+.tipo-estresse-marca {
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 14px; line-height: 22px;
+  color: var(--muted-foreground);
+  letter-spacing: 0.06em;
+}
+.tipo-estresse h3 {
+  margin: 0;
+  font-size: 32px; line-height: 40px; font-weight: 700;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.tipo-estresse h3 + p {
+  margin: 24px 0 0;
+  font-size: 20px; line-height: 30px;
+  color: var(--muted-foreground);
+}
 
 @media (max-width: 1023px) {
   .sistema { display: block; padding: 24px 20px 80px; }
   .sistema-topo h1 { font-size: 28px; line-height: 36px; }
   .peca h2 { font-size: 24px; line-height: 32px; }
+  .tipo-papel { grid-template-columns: 1fr; gap: 8px; }
+  .tipo-medida-desktop { display: none; }
+  .tipo-medida-mobile { display: block; }
+  .tipo-papel--display-large .tipo-amostra { font-size: 40px; line-height: 48px; }
+  .tipo-papel--heading-xl .tipo-amostra { font-size: 32px; line-height: 40px; }
+  .tipo-papel--heading-lg .tipo-amostra { font-size: 28px; line-height: 36px; }
+  .tipo-papel--heading-md .tipo-amostra { font-size: 24px; line-height: 32px; }
+  .tipo-papel--heading-sm .tipo-amostra { font-size: 22px; line-height: 30px; }
+  .tipo-papel--heading-xs .tipo-amostra,
+  .tipo-papel--body-large .tipo-amostra { font-size: 20px; line-height: 28px; }
+  .tipo-papel--body-medium .tipo-amostra { font-size: 18px; line-height: 27px; }
+  .tipo-estresse { padding: 24px; }
+  .tipo-estresse h3 { font-size: 24px; line-height: 32px; }
+  .tipo-estresse h3 + p { font-size: 18px; line-height: 27px; }
 }
 
 /* O espécime da gaveta. Ele existe só no catálogo, e o espaçamento aqui é o

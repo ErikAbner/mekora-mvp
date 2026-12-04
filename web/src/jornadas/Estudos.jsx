@@ -10,6 +10,8 @@ import { useEstreito } from "../estreito.js";
 import { criarEstudo, declararEstadoDeLeitura, gravarProgresso, ignorarGrupo, lerAgrupadas, ordenarLeituras, ouvirGruposDeNovo, reunirNoEstudo } from "../../../contrato/api.js";
 import { ESTADOS_DE_LEITURA, estadoDeLeitura, leituraDivergeDaDeclaracao } from "../../../contrato/estado.js";
 import { DESTAQUES } from "./Leitura.jsx";
+import { experimentoAtivo } from "../config/experimentos.js";
+import { organizarGruposDoCanvas } from "../estudos/grupos-do-canvas.js";
 import "./estudos.css";
 
 /* Os Estudos: os recortes que você monta a partir do que leu.
@@ -408,7 +410,7 @@ const RECORTES = [
 ];
 
 export function Estudos({
-  estudos = [], notas = [], livros = [], gruposCanvas = [], erro, totalEstudos = estudos.length, temMais = false,
+  estudos = [], notas = [], livros = [], gruposCanvas = [], erro, carregando = false, totalEstudos = estudos.length, temMais = false,
   notaIdsReunidas = [],
   aoBuscar, aoCarregarMais, aoCriar, aoMudar, aoApagar, aoApagarNota, aoReunir, aoTirar, aoReler,
 }) {
@@ -449,6 +451,12 @@ export function Estudos({
   const [arrasto, setArrasto] = useState(null);   // { chave, titulo, x, y, de }
   const [colunaSobODedo, setColunaSobODedo] = useState(null);
   const [posicaoSobODedo, setPosicaoSobODedo] = useState(null);
+  /* O destino também vive em refs porque o `pointerup` pode chegar no mesmo
+   * quadro em que o último `pointermove` pediu uma renderização. Estado é o
+   * desenho do feedback; a ref é a decisão síncrona do gesto. Sem esta dupla,
+   * soltar rápido lia a coluna anterior (`null`) e o cartão não saía do lugar. */
+  const colunaSobODedoRef = useRef(null);
+  const posicaoSobODedoRef = useRef(null);
   const [movendo, setMovendo] = useState(null);
   const [ordemLocal, setOrdemLocal] = useState(() => ordemDoQuadro(livros));
 
@@ -544,22 +552,31 @@ export function Estudos({
     /* `elementFromPoint` e não `e.target`: com a captura no quadro, o alvo do
        evento é sempre o quadro. */
     const sob = document.elementFromPoint(e.clientX, e.clientY)?.closest(".estudos-coluna");
-    setColunaSobODedo(sob?.dataset.coluna ?? null);
+    const coluna = sob?.dataset.coluna ?? null;
+    colunaSobODedoRef.current = coluna;
+    setColunaSobODedo(coluna);
     const cartao = document.elementFromPoint(e.clientX, e.clientY)?.closest("li[data-livro]");
     if (cartao && cartao.dataset.livro !== String(g.chave)) {
       const caixa = cartao.getBoundingClientRect();
-      setPosicaoSobODedo({
+      const posicao = {
         chave: cartao.dataset.livro,
         depois: e.clientY > caixa.top + caixa.height / 2,
-      });
-    } else setPosicaoSobODedo(null);
+      };
+      posicaoSobODedoRef.current = posicao;
+      setPosicaoSobODedo(posicao);
+    } else {
+      posicaoSobODedoRef.current = null;
+      setPosicaoSobODedo(null);
+    }
   };
 
   const soltaGesto = () => {
     const g = gesto.current;
     gesto.current = null;
-    const destino = colunaSobODedo;
-    const posicao = posicaoSobODedo;
+    const destino = colunaSobODedoRef.current;
+    const posicao = posicaoSobODedoRef.current;
+    colunaSobODedoRef.current = null;
+    posicaoSobODedoRef.current = null;
     setArrasto(null);
     setColunaSobODedo(null);
     setPosicaoSobODedo(null);
@@ -569,6 +586,7 @@ export function Estudos({
   const [montando, setMontando] = useState(null);
   const [calando, setCalando] = useState(null);
   const navegar = useNavigate();
+  const estudosV2 = experimentoAtivo("estudos_hierarquia_v2");
 
   useEffect(() => {
     let vivo = true;
@@ -595,13 +613,10 @@ export function Estudos({
    * A seção não vira Estudo sozinha: posição espacial e pergunta de estudo são
    * intenções diferentes. Mas desmontar a seção em cartões independentes
    * apagava uma decisão real da pessoa, exatamente como a captura mostrou. */
-  const soltasPorId = new Map(soltas.map((nota) => [nota.id, nota]));
-  const gruposCanvasVisiveis = gruposCanvas.map((grupo) => ({
-    ...grupo,
-    notas: (grupo.notaIds ?? []).map((id) => soltasPorId.get(id)).filter(Boolean),
-  })).filter((grupo) => grupo.notas.length || (grupo.livros ?? []).length);
-  const idsNosGruposCanvas = new Set(gruposCanvasVisiveis.flatMap((grupo) => grupo.notas.map((nota) => nota.id)));
-  const soltasSemGrupo = soltas.filter((nota) => !idsNosGruposCanvas.has(nota.id));
+  const {
+    grupos: gruposCanvasVisiveis,
+    notasSemGrupo: soltasSemGrupo,
+  } = organizarGruposDoCanvas(soltas, gruposCanvas);
 
   /* AS ANOTAÇÕES ESCRITAS E NÃO LEVADAS — o cartão cinza do desenho, "4
      anotações escritas e ainda não levadas". É um subconjunto do "Fora de
@@ -663,8 +678,8 @@ export function Estudos({
           Os itens são MONTADOS DO QUE EXISTE, e não fixos: uma conta sem fio
           nenhum não deve ter "Parecem do mesmo assunto" na coluna, apontando para uma seção
           que não está lá. */}
-      <div className="estudos-com-trilha" data-clarity-mask="true">
-      <section className="estudos">
+      <div className={`estudos-com-trilha${estudosV2 ? " estudos-com-trilha--v2" : ""}`} data-clarity-mask="true">
+      <section className={`estudos${estudosV2 ? " estudos--v2" : ""}`}>
         {/* O TOPO É CENTRADO, e não uma barra com o botão puxado para a
             direita. Nos nós 900:56142 e 895:8849 o título, a frase e a busca são
             uma coluna estreita no meio, e as ações começam na FILEIRA DE BAIXO,
@@ -696,6 +711,19 @@ export function Estudos({
             onChange={(e) => setProcura(e.target.value)}
           />
         </header>
+
+        {estudosV2 && (
+          <dl className="estudos-guia" aria-label="Como esta página organiza seu material">
+            <div>
+              <dt>Estudo</dt>
+              <dd>Uma pergunta ou ideia que você decidiu desenvolver com notas e livros.</dd>
+            </div>
+            <div>
+              <dt>Seção do Canvas</dt>
+              <dd>Materiais que você aproximou visualmente. Continuam juntos, mas só viram estudo quando você escolher.</dd>
+            </div>
+          </dl>
+        )}
 
         {erro && <p className="estudos-erro" role="alert">{erro}</p>}
 
@@ -742,19 +770,6 @@ export function Estudos({
           </Botao>
         </div>
 
-        {!estudos.length && !procura && (
-          <p className="estudos-vazio">
-            Nenhum estudo ainda. Um estudo começa com uma pergunta que você quer
-            responder — ou com uma afirmação que quer sustentar.
-          </p>
-        )}
-
-        {!estudos.length && procura && (
-          <p className="estudos-vazio">
-            Nenhum estudo combina com “{procura}”. Limpe a busca para ver todos.
-          </p>
-        )}
-
         {/* O QUE FICOU PELA METADE — o cartão cinza do desenho. Ele não é um
             aviso: é o lembrete de que escrever e arquivar são gestos
             diferentes, e que o segundo é sempre da pessoa. */}
@@ -780,7 +795,7 @@ export function Estudos({
             em tinta cheia. */}
         {/* A FILEIRA DO ALTERNADOR — nó `895:8930`: a caixa de Lista/Leitura e o
             botão de criar na MESMA linha, com 56 entre eles. */}
-        {recorte === "estudos" && livros.length > 0 && (
+        {recorte === "estudos" && (
         <div className="estudos-fileira-vistas">
           <nav className="estudos-vistas" aria-label="Como ver os estudos">
             {[["lista", "Lista"], ["leitura", "Leitura"]].map(([id, rotulo]) => (
@@ -788,6 +803,7 @@ export function Estudos({
                 key={id}
                 type="button"
                 aria-pressed={id === vista ? "true" : "false"}
+                disabled={id === "leitura" && livros.length === 0 && vista !== "leitura"}
                 onClick={() => setVista(id)}
               >
                 {rotulo}
@@ -970,7 +986,16 @@ export function Estudos({
             trilha. Quando embrulhei as seções de baixo, ela foi varrida para
             dentro da fileira e passou a medir 974px numa página de 1222 — a
             "div central com 2 larguras sem necessidade" que o Erik viu. */}
-        <div className="estudos-lista" id="estudos-lista" hidden={recorte !== "estudos" || vista !== "lista"}>
+        <div className="estudos-lista" id="estudos-lista" aria-busy={carregando} hidden={recorte !== "estudos" || vista !== "lista"}>
+          {!estudos.length && !erro && (
+            <p className="estudos-vazio" role="status">
+              {carregando
+                ? "Buscando estudos…"
+                : procura
+                  ? `Nenhum estudo combina com “${procura}”. Limpe a busca para ver todos.`
+                  : "Nenhum estudo ainda. Um estudo começa com uma pergunta que você quer responder — ou com uma afirmação que quer sustentar."}
+            </p>
+          )}
           {estudosNaPagina.map((e) => (
             <Estudo
               key={e.id}
@@ -1013,14 +1038,14 @@ export function Estudos({
             para… / Que método de… / Solto no livro…" são o texto das próprias
             notas soltas, cortado. */}
         <div className="estudos-fileira-de-baixo">
-        <TrilhaDaPagina
+        {!estudosV2 && <TrilhaDaPagina
           rotulo="Nesta parte"
           itens={[
             ...(ligou?.grupos?.length ? [{ id: "estudos-ligou", rotulo: "Parecem do mesmo assunto" }] : []),
             ...(gruposCanvasVisiveis.length ? [{ id: "estudos-canvas", rotulo: "Grupos do Canvas" }] : []),
             ...(soltasSemGrupo.length ? [{ id: "estudos-soltas", rotulo: "Fora de estudo" }] : []),
           ]}
-        />
+        />}
 
         <div className="estudos-de-baixo">
 

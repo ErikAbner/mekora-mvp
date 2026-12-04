@@ -175,6 +175,34 @@ async function pede(caminho, opcoes) {
   return r.status === 204 ? null : r.json();
 }
 
+async function pedeArquivo(caminho) {
+  const m = NO_CAMINHO.exec(caminho);
+  const chave = m ? chaveDe(m[1]) : null;
+  let r;
+  try {
+    r = await fetch(BASE + caminho, {
+      headers: chave ? { "X-Mekora-Chave": chave } : undefined,
+    });
+  } catch (falha) {
+    const e = new Error("Sem conexão com o Mekora. Verifique a internet e tente de novo.");
+    e.rede = true;
+    e.caminho = caminho;
+    e.original = falha?.message;
+    throw e;
+  }
+  if (!r.ok) {
+    let detalhe = "";
+    try { detalhe = (await r.json())?.detail ?? ""; } catch { /* corpo não-JSON */ }
+    const e = new Error(detalhe || frasePara(r.status, caminho));
+    e.status = r.status;
+    e.caminho = caminho;
+    throw e;
+  }
+  const disposition = r.headers.get("Content-Disposition") || "";
+  const nome = /filename="?([^";]+)"?/i.exec(disposition)?.[1] || "material-de-estudo.zip";
+  return { arquivo: await r.blob(), nome };
+}
+
 /** POST /upload — jobs.py:565. Importar. */
 export async function enviarArquivo(arquivo) {
   const corpo = new FormData();
@@ -272,10 +300,17 @@ export async function enviarAoKindle(jobId) {
   return resposta;
 }
 
+/** Um derivado portátil do EPUB: Markdown, capítulos, notas e imagens. */
+export function baixarMaterialDeEstudo(jobId) {
+  return pedeArquivo(`/jobs/${jobId}/material-de-estudo`);
+}
+
+/** Confere a credencial de envio sem afirmar que a Amazon entregou um arquivo. */
 export function testarSmtp() {
   return pede("/config/test-email", { method: "POST" });
 }
 
+/** Dados não secretos usados para dizer qual remetente autorizar na Amazon. */
 export function lerConfiguracaoDeEnvio() {
   return pede("/config");
 }

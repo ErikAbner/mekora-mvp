@@ -156,3 +156,11 @@
   .busca-item { padding: 16px; gap: 16px; }
   .busca-painel { max-block-size: 60vh; }
 }
+
+/* Tablet com toque também precisa que o campo real ocupe a moldura inteira.
+ * Sem isto, tocar no respiro de 17px focava a caixa visual, mas não o input de
+ * 24px no centro. Mouse e teclado já alcançavam; o dedo é que ficava sem alvo. */
+@media (pointer: coarse) {
+  .busca-campo { padding-block: 13px; margin-block: -13px; }
+  .busca-limpar { inline-size: 44px; block-size: 44px; margin: -6px; }
+}

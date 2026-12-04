@@ -438,6 +438,11 @@
 .estudos-soltas .estudos-solta-origem { margin-block-start: 8px; }
 .estudos-solta-origem { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 22px; }
 .estudos-soltas a { color: inherit; }
+.estudos :where(.estudos-todas, .estudos-soltas) > .estudos-sobre a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
 
 @media (max-width: 767px) {
   .estudos-recortes { align-self: stretch; }
@@ -580,23 +585,14 @@
   background: var(--card);
 }
 .estudos-vistas button {
-  min-block-size: 44px;
   padding: 14px 24px; border: 0;
   background: transparent; color: var(--muted-foreground);
   font: inherit; font-size: 16px; line-height: 24px; cursor: pointer;
 }
-
-@media (pointer: coarse) {
-  .estudo-nota-acoes a,
-  .estudo-nota-acoes button {
-    min-block-size: 44px;
-    display: inline-flex;
-    align-items: center;
-  }
-}
 .estudos-vistas button[aria-pressed="true"] {
   background: var(--foreground); color: var(--background);
 }
+.estudos-vistas button:disabled { opacity: .55; cursor: default; }
 .estudos-vistas button:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
 /* As tres colunas por estado de leitura — nó `895:8945`, vão 48.
@@ -939,6 +935,128 @@
 
 @media (prefers-reduced-motion: reduce) {
   .estudos-fantasma { transition: none; }
+}
+
+/* ─── Estudos v2: hierarquia compacta e grupos que continuam sendo grupos ──
+ *
+ * A estrutura de dados já preservava membros de uma seção do Canvas e os
+ * retirava de "Fora de estudo". Esta camada torna essa regra perceptível: reduz
+ * a escala geral, explica os dois tipos de agrupamento e dá a cada seção uma
+ * borda de conjunto, sem transformar seus membros em cartões independentes. */
+.estudos-com-trilha--v2 { max-inline-size: 1120px; }
+.estudos--v2 {
+  gap: 72px;
+  padding-block: 72px 96px;
+}
+.estudos--v2 .estudos-topo {
+  align-items: flex-start;
+  gap: 24px;
+  max-inline-size: 760px;
+  padding-block-end: 0;
+  text-align: start;
+}
+.estudos--v2 .estudos-topo > div { gap: 12px; max-inline-size: 62ch; }
+.estudos--v2 h1 { font-size: 40px; line-height: 48px; letter-spacing: -.6px; }
+.estudos--v2 .estudos-sobre { max-inline-size: 62ch; font-size: 18px; line-height: 26px; }
+.estudos--v2 .estudos-topo .campo { max-inline-size: 520px; }
+
+.estudos-guia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: -32px 0 0;
+  border-block: 1px solid var(--border);
+}
+.estudos-guia > div { padding: 20px 24px 22px 0; }
+.estudos-guia > div + div { padding-inline-start: 24px; border-inline-start: 1px solid var(--border); }
+.estudos-guia dt {
+  margin: 0 0 4px;
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.estudos-guia dd {
+  margin: 0;
+  max-inline-size: 48ch;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.estudos--v2 .estudos-fileira { gap: 16px; }
+.estudos--v2 .estudos-fileira > .botao,
+.estudos--v2 .estudos-fileira-vistas > .botao,
+.estudos--v2 .estudos-canvas-acoes > .botao,
+.estudos--v2 .estudos-canvas-mais > .botao,
+.estudos--v2 .estudos-fio-acoes > .botao {
+  min-block-size: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.estudos--v2 .estudos-recortes button {
+  min-block-size: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.estudos--v2 .estudos-metade { max-inline-size: 760px; padding: 24px 28px; }
+.estudos--v2 .estudos-metade h2 { font-size: 24px; line-height: 32px; }
+.estudos--v2 .estudos-fileira-vistas { gap: 24px; }
+.estudos--v2 .estudos-vistas { padding: 8px; }
+.estudos--v2 .estudos-vistas button { min-block-size: 44px; padding: 10px 18px; font-size: 14px; line-height: 22px; }
+
+@media (pointer: coarse) {
+  .estudo-nota-acoes a,
+  .estudo-nota-acoes button,
+  .estudo h2 a,
+  .estudos-canvas-abrir,
+  .estudos-sobre a,
+  .estudos :where(.estudos-todas, .estudos-soltas) > .estudos-sobre a {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+.estudos--v2 .estudos-lista { gap: 20px; }
+.estudos--v2 .estudos-fileira-de-baixo { display: block; }
+.estudos--v2 .estudos-de-baixo { gap: 72px; }
+.estudos--v2 .estudos-canvas { gap: 24px; }
+.estudos--v2 .estudos-canvas-cabecalho { gap: 8px; padding-block-end: 20px; }
+.estudos--v2 .estudos-canvas-cabecalho h2 { font-size: 28px; line-height: 36px; }
+.estudos--v2 .estudos-canvas-grupos { gap: 20px; }
+.estudos--v2 .estudos-canvas-grupo {
+  padding: 24px 28px;
+  border-inline-start: 4px solid var(--foreground);
+  background: var(--card, var(--background));
+}
+.estudos--v2 .estudos-canvas-origem {
+  font-family: var(--font-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.estudos--v2 .estudos-canvas-grupo h3 { font-size: 20px; line-height: 30px; font-weight: 600; }
+.estudos--v2 .estudos-canvas-livros,
+.estudos--v2 .estudos-canvas-notas { margin-block-start: 20px; }
+.estudos--v2 .estudos-canvas-notas { gap: 16px; }
+.estudos--v2 .estudos-canvas-notas > li { padding-block-start: 16px; }
+.estudos--v2 .estudos-canvas-notas .estudo-nota-acoes > :is(a, button) {
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.estudos--v2 .estudos-canvas-acoes { margin-block-start: 24px; }
+.estudos--v2 .estudos-ligou-cabecalho { gap: 12px; }
+.estudos--v2 .estudos-ligou h2,
+.estudos--v2 .estudos-soltas h2 { font-size: 28px; line-height: 36px; }
+
+@media (max-width: 767px) {
+  .estudos--v2 { gap: 56px; padding-block: 56px 72px; }
+  .estudos--v2 h1 { font-size: 32px; line-height: 40px; letter-spacing: normal; }
+  .estudos-guia { grid-template-columns: 1fr; margin-block-start: -16px; }
+  .estudos-guia > div { padding: 18px 0; }
+  .estudos-guia > div + div { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--border); }
+  .estudos--v2 .estudos-canvas-grupo { padding: 22px 20px; }
 }
 
 /* O AVISO DE DIVERGÊNCIA entre a declaração e o progresso.

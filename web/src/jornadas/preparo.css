@@ -29,6 +29,14 @@
 .preparo-pagina-volta:hover { color: var(--foreground); }
 .preparo-pagina-volta:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 
+@media (pointer: coarse) {
+  .preparo-pagina-volta {
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 /* 48 de vão entre a capa e a identidade — nó `895:7908`. */
 .preparo-pagina-pagina-topo { display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap; }
 .preparo-pagina-pagina-topo > div:last-child { flex: 1 1 320px; min-inline-size: 0; }
@@ -230,6 +238,16 @@
   margin-block-start: 0;
   border-color: color-mix(in srgb, var(--warning) 55%, var(--border));
 }
+.preparo-qualidade-v3 { display: grid; gap: 20px; }
+.preparo-qualidade-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); background: var(--card); }
+.preparo-qualidade-resumo > div { display: grid; gap: 6px; padding: 20px 24px; }
+.preparo-qualidade-resumo > div + div { border-inline-start: 1px solid var(--border); }
+.preparo-qualidade-resumo b { font-size: 28px; line-height: 36px; font-weight: 540; font-variant-numeric: tabular-nums; }
+.preparo-qualidade-resumo span { color: var(--muted-foreground); font-size: 14px; line-height: 22px; text-wrap: pretty; }
+.preparo-paginas-qualidade--v3 { margin-block-start: 0; }
+.preparo-paginas-qualidade--v3 li { position: relative; padding-inline-start: 32px; }
+.preparo-paginas-qualidade--v3 li::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 0; inline-size: 5px; background: var(--warning); }
+.preparo-paginas-qualidade--v3 li[data-problema="erro"]::before { background: var(--destructive); }
 
 .preparo-pagina-ajuste { display: flex; flex-direction: column; gap: 16px; }
 .preparo-pagina-ajuste .campo { inline-size: 100%; }
@@ -481,6 +499,8 @@
  * inteira no topo — é o que se reconhece de um arquivo antes de ler o nome.
  */
 @media (max-width: 619px) {
+  .preparo-qualidade-resumo { grid-template-columns: 1fr; }
+  .preparo-qualidade-resumo > div + div { border-inline-start: 0; border-block-start: 1px solid var(--border); }
   .preparo-paginas-qualidade li { align-items: flex-start; flex-direction: column; gap: 12px; }
   .preparo-paginas-acoes { justify-content: flex-start; }
   /* A PROPORÇÃO DO PREPARO É 270/407, e não a da Estante.

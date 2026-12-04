@@ -9,6 +9,7 @@ import { Campo } from "../componentes/Campo.jsx";
 import { achatar } from "../../../contrato/texto.js";
 import { useEstreito } from "../estreito.js";
 import "./notas.css";
+import { experimentoAtivo } from "../config/experimentos.js";
 
 /* Todas as notas, num lugar só.
  *
@@ -74,6 +75,7 @@ export function Notas({
   notas = [], carregando, total = 0, contagens = {}, temMais = false,
   aoConsultar, aoCarregarMais, aoApagar, aoImportar,
 }) {
+  const hierarquiaV3 = experimentoAtivo("notas_hierarquia_v3");
   const estreito = useEstreito();
   const loteDeGrupos = estreito ? 8 : 12;
   const loteDeNotas = estreito ? 4 : 8;
@@ -126,7 +128,7 @@ export function Notas({
     <div className="mesa">
       <Cabecalho lugar="notas" />
 
-      <section className="notas-lugar">
+      <section className={`notas-lugar${hierarquiaV3 ? " notas-lugar--v3" : ""}`}>
         <header className="notas-topo">
           <div>
             <h1>Notas</h1>
@@ -227,8 +229,9 @@ export function Notas({
                 </header>
               )}
               <ul>
-                {notasNaPagina.map((n) => (
+                {notasNaPagina.map((n, indice) => (
                   <li key={n.id}>
+                    {hierarquiaV3 && <span className="nota-sequencia" aria-hidden="true">{String(indice + 1).padStart(2, "0")}</span>}
                     {/* O CHÃO marca o conteúdo — a nota é o que a pessoa marcou.
                         O comentário dela vem depois, com filete, porque é fala
                         sobre a fala. É a mesma regra da leitura. */}

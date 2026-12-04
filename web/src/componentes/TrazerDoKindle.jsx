@@ -61,6 +61,7 @@ export function TrazerDoKindle({ aoTrazer }) {
         <input
           ref={arquivo}
           type="file"
+          aria-label="Escolher arquivo My Clippings"
           accept=".txt,text/plain"
           className="campo-arquivo"
           onChange={async (e) => {

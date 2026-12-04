@@ -36,7 +36,13 @@ config = context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # `fileConfig` desativa por padrão todo logger criado antes da migração.
+    # O aplicativo importa as rotas antes de chamar `init_db()`, portanto
+    # `mekora.acesso` já existe aqui. Desativá-lo torna falhas de SMTP
+    # invisíveis justamente quando o link de entrada não chega. Preservamos os
+    # loggers do processo e deixamos o arquivo configurar apenas os seus níveis
+    # e handlers; endereço e token continuam ausentes das mensagens.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

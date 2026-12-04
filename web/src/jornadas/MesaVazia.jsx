@@ -23,7 +23,7 @@ export function MesaVazia({ aoReceberArquivos, backend }) {
 
       <section className="promessa">
         <h1>
-          Uma estante para aquilo
+          Uma estante para aquilo{" "}
           <br />
           que ainda está em movimento.
         </h1>

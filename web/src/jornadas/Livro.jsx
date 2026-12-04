@@ -7,10 +7,11 @@ import { Campo } from "../componentes/Campo.jsx";
 import { Icone } from "../componentes/Icone.jsx";
 import { achatar } from "../../../contrato/texto.js";
 import { estadoDe } from "../../../contrato/estado.js";
-import { analisar, apagarNota, criarNota, editarNota, enviarAoKindle, lerNotas, lerProgresso } from "../../../contrato/api.js";
+import { analisar, apagarNota, baixarMaterialDeEstudo, criarNota, editarNota, enviarAoKindle, lerEstudos, lerNotas, lerProgresso } from "../../../contrato/api.js";
 import { tamanhoLegivel } from "../../../contrato/tamanho.js";
 import "./livro.css";
 import { CapaDeReserva } from "../componentes/CapaDeReserva.jsx";
+import { experimentoAtivo } from "../config/experimentos.js";
 
 /* A ficha de um livro, inteira.
  *
@@ -42,6 +43,7 @@ export function Livro() {
   const navegar = useNavigate();
   const [livro, setLivro] = useState(null);
   const [notas, setNotas] = useState([]);
+  const [estudos, setEstudos] = useState([]);
   const [onde, setOnde] = useState(null);
   const [erro, setErro] = useState(null);
   const [ajustando, setAjustando] = useState(false);
@@ -60,9 +62,12 @@ export function Livro() {
      recortes por tipo e um campo de busca. Sem eles, achar uma nota é rolar. */
   const [recorte, setRecorte] = useState("tudo");
   const [procura, setProcura] = useState("");
-  const [limiteNotas, setLimiteNotas] = useState(40);
+  const [limiteNotas, setLimiteNotas] = useState(12);
+  const [limiteEstudosRelacionados, setLimiteEstudosRelacionados] = useState(8);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [exportandoEstudo, setExportandoEstudo] = useState(false);
+  const [materialRecado, setMaterialRecado] = useState(null);
   const [copiada, setCopiada] = useState(null);
   const [notaEditando, setNotaEditando] = useState(null);
   const [comentarioEditado, setComentarioEditado] = useState("");
@@ -77,8 +82,9 @@ export function Livro() {
       analisar(id),
       lerNotas(id).catch(() => []),
       lerProgresso(id).catch(() => null),
+      lerEstudos().catch(() => []),
     ])
-      .then(([l, n, p]) => {
+      .then(([l, n, p, e]) => {
         if (!vivo) return;
         /* UM TRABALHO QUE NÃO ESTÁ PRONTO NÃO MORA AQUI, e esta linha é o par
          * do filtro da Estante.
@@ -100,12 +106,14 @@ export function Livro() {
         setLivro(l);
         setNotas(n);
         setOnde(p);
+        setEstudos(e);
       })
       .catch((e) => vivo && setErro(e.message));
     return () => { vivo = false; };
   }, [id, rodada]);
 
-  useEffect(() => { setLimiteNotas(40); }, [recorte, procura, id]);
+  useEffect(() => { setLimiteNotas(12); }, [recorte, procura, id]);
+  useEffect(() => { setLimiteEstudosRelacionados(8); }, [id]);
 
   const titulo = livro?.final_title || livro?.detected_title || livro?.original_filename || "";
   const autor = livro?.final_author || livro?.detected_author || "";
@@ -123,7 +131,11 @@ export function Livro() {
   useEffect(() => {
     const elemento = tituloRef.current;
     if (!elemento || tituloAberto) return undefined;
-    const medirCorte = () => setTituloTemCorte(elemento.scrollHeight > elemento.clientHeight + 1);
+    /* `text-box-trim` pode deixar até uma fração da entrelinha fora da caixa
+       sem que exista uma linha escondida. A tolerância impede que um título
+       curto ganhe o falso controle "Mostrar título completo"; uma linha de
+       fato cortada excede este valor com folga. */
+    const medirCorte = () => setTituloTemCorte(elemento.scrollHeight > elemento.clientHeight + 12);
     medirCorte();
     const observador = typeof ResizeObserver === "function" ? new ResizeObserver(medirCorte) : null;
     observador?.observe(elemento);
@@ -172,13 +184,29 @@ export function Livro() {
     .filter((n) => !alvo || achatar(`${n.trecho ?? ""} ${n.comentario ?? ""}`).includes(alvo));
   const notasNaPagina = visiveis.slice(0, limiteNotas);
   const capa = livro.cover_url || (livro.thumbnails ?? [])[0];
+  const detalhesV2 = experimentoAtivo("detalhes_livro_v2");
+  const percursoV3 = experimentoAtivo("detalhes_percurso_v3");
+  const progresso = typeof onde?.fracao === "number" ? Math.round(onde.fracao * 100) : null;
+  const idsDasNotas = new Set(notas.map((nota) => Number(nota.id)));
+  const estudosRelacionados = estudos.filter((estudo) =>
+    (estudo.notas ?? []).some((nota) =>
+      idsDasNotas.has(Number(nota.id)) || String(nota.job_id ?? "") === String(id),
+    ),
+  );
 
   return (
     <div className="mesa">
       <Cabecalho lugar="estante" />
 
-      <main className="livro-pagina" data-clarity-mask="true">
+      <main className={`livro-pagina${detalhesV2 ? " livro-pagina--v2" : ""}`} data-clarity-mask="true">
         <div className="livro-pagina-corpo">
+        {detalhesV2 && (
+          <nav className="livro-pagina-rastro" aria-label="Caminho">
+            <Link to="/estante">Estante</Link>
+            <span aria-hidden="true">→</span>
+            <strong>{titulo}</strong>
+          </nav>
+        )}
         <header className="livro-pagina-topo" id="livro-inicio">
           <div className="livro-pagina-capa">
             {capa ? (
@@ -191,6 +219,11 @@ export function Livro() {
           </div>
 
           <div className="livro-pagina-identidade">
+            {detalhesV2 && (
+              <p className="livro-pagina-tipo">
+                Livro · {(livro.leitura_url ? "EPUB" : livro.input_format?.toUpperCase()) || "arquivo"}
+              </p>
+            )}
             {/* O ⋮ AO LADO DO TÍTULO — o nó 966:29052 o tem, e ele abre o que já
                 existia como um botão de largura inteira embaixo de "Continuar
                 lendo". Cinco decisões raras não merecem o mesmo peso visual da
@@ -221,6 +254,14 @@ export function Livro() {
               >
                 {tituloAberto ? "Recolher título" : "Mostrar título completo"}
               </button>
+            )}
+            {detalhesV2 && autor && <p className="livro-pagina-autor livro-pagina-autor--v2">{autor}</p>}
+            {detalhesV2 && (
+              <ul className="livro-pagina-resumo" aria-label="Informações principais do livro">
+                <li>{progresso == null ? "Leitura ainda não iniciada" : <><strong>{progresso}%</strong> lido</>}</li>
+                <li><strong>{notas.length}</strong> {notas.length === 1 ? "nota" : "notas"}</li>
+                {onde?.capitulos > 0 && <li>Capítulo <strong>{onde.capitulo + 1}</strong> de {onde.capitulos}</li>}
+              </ul>
             )}
             {/* OS SELOS: o que o arquivo é, e em que pé ele está. O desenho os
                 põe logo abaixo do título. Cada um só aparece quando há o que
@@ -270,7 +311,7 @@ export function Livro() {
                 barra o faria sumir em todo livro ainda não aberto — e é
                 justamente aí que saber de quem é o livro mais importa. */}
             <div className="livro-pagina-leitura">
-              {autor && <p className="livro-pagina-autor">{autor}</p>}
+              {!detalhesV2 && autor && <p className="livro-pagina-autor">{autor}</p>}
             {typeof onde?.fracao === "number" ? (
               <>
                 <p className="livro-pagina-onde">
@@ -340,7 +381,36 @@ export function Livro() {
 
               <Link to={`/preparo/${id}`} className="livro-pagina-preparo">Ver o preparo</Link>
 
+              <button
+                type="button"
+                className="livro-pagina-preparo"
+                disabled={exportandoEstudo || !livro.epub_url}
+                onClick={async () => {
+                  setExportandoEstudo(true);
+                  setMaterialRecado(null);
+                  try {
+                    const { arquivo, nome } = await baixarMaterialDeEstudo(id);
+                    const url = URL.createObjectURL(arquivo);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = nome;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(url);
+                    setMaterialRecado("Material baixado. O conteúdo não foi enviado a nenhuma IA.");
+                  } catch (e) {
+                    setMaterialRecado(e.message);
+                  } finally {
+                    setExportandoEstudo(false);
+                  }
+                }}
+              >
+                {exportandoEstudo ? "Preparando material…" : "Baixar material de estudo"}
+              </button>
+
             </div>
+            {materialRecado && <p className="livro-pagina-nota" role="status">{materialRecado}</p>}
 
             {livro.paginas_sem_texto > 0 && !livro.is_scanned && (
               <aside className="livro-pagina-aviso">
@@ -358,6 +428,18 @@ export function Livro() {
             )}
           </div>
         </header>
+
+        {detalhesV2 && (
+          <nav className="livro-pagina-percurso" aria-label="Neste livro">
+            <span>Neste livro</span>
+            {percursoV3 && <a href="#livro-inicio">Continuar <small>{progresso == null ? "Começar a leitura" : `${progresso}% lido`}</small></a>}
+            <a href="#livro-o-que-ficou">Notas e destaques <small>{notas.length} registros</small></a>
+            {percursoV3
+              ? <a href="#livro-estudos">Estudos <small>{estudosRelacionados.length} relacionados</small></a>
+              : <a href="#livro-escrever">Escrever sobre o livro <small>Guardar uma ideia do conjunto</small></a>}
+            <Link to={`/preparo/${id}`}>Arquivo preparado <small>Ver conversão e qualidade</small></Link>
+          </nav>
+        )}
 
         <section className="livro-pagina-secao" id="livro-o-que-ficou">
           <nav className="livro-pagina-indice" aria-label="Nesta página">
@@ -554,13 +636,58 @@ export function Livro() {
               <p>
                 Mostrando <span className="dado">{notasNaPagina.length}</span> de <span className="dado">{visiveis.length}</span> notas.
               </p>
-              <Botao tom="secundaria" onClick={() => setLimiteNotas((n) => n + 40)}>
+              <Botao tom="secundaria" onClick={() => setLimiteNotas((n) => n + 12)}>
                 Mostrar mais notas
               </Botao>
             </div>
           )}
           </div>
         </section>
+
+        {percursoV3 && (
+          <section className="livro-pagina-secao livro-pagina-estudos" id="livro-estudos">
+            <header className="livro-pagina-secao-cabecalho">
+              <div>
+                <p>Estudos relacionados</p>
+                <h2>Onde este livro está sendo usado</h2>
+                <span>As relações vêm das notas reunidas em cada estudo.</span>
+              </div>
+              <Link to="/estudos">Ver todos os estudos</Link>
+            </header>
+            {estudosRelacionados.length ? (
+              <ul>
+                {estudosRelacionados.slice(0, limiteEstudosRelacionados).map((estudo) => {
+                  const notasDesteLivro = (estudo.notas ?? []).filter((nota) =>
+                    idsDasNotas.has(Number(nota.id)) || String(nota.job_id ?? "") === String(id),
+                  ).length;
+                  return (
+                    <li key={estudo.id}>
+                      <div>
+                        <span>Estudo · {(estudo.notas ?? []).length} {(estudo.notas ?? []).length === 1 ? "nota" : "notas"}</span>
+                        <h3>{estudo.nome}</h3>
+                        {estudo.sobre && <p>{estudo.sobre}</p>}
+                        <small>{notasDesteLivro} {notasDesteLivro === 1 ? "nota deste livro" : "notas deste livro"}</small>
+                      </div>
+                      <Link to={`/estudo/${estudo.id}`}>Abrir estudo</Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="livro-pagina-nota">Nenhuma nota deste livro foi reunida em um estudo ainda.</p>
+            )}
+            {estudosRelacionados.length > limiteEstudosRelacionados && (
+              <div className="livro-pagina-carregar-mais">
+                <p>
+                  Mostrando <span className="dado">{limiteEstudosRelacionados}</span> de <span className="dado">{estudosRelacionados.length}</span> estudos.
+                </p>
+                <Botao tom="secundaria" onClick={() => setLimiteEstudosRelacionados((n) => n + 8)}>
+                  Mostrar mais estudos
+                </Botao>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* ESCREVER SOBRE O LIVRO — nó 895:7839.
          *

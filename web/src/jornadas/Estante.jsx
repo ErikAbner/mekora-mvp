@@ -21,6 +21,7 @@ import { Botao } from "../componentes/Botao.jsx";
 import { Folha } from "../componentes/Folha.jsx";
 import "./estante.css";
 import { CapaDeReserva } from "../componentes/CapaDeReserva.jsx";
+import { experimentoAtivo } from "../config/experimentos.js";
 
 const marcador = "/icones/marcador-notas.svg";
 
@@ -71,7 +72,15 @@ function onde(l) {
   return `capítulo ${l.capitulo + 1} de ${l.capitulos}`;
 }
 
-function Livro({ chave, titulo, autor, formato, estado, notas, capa, aoEscolher, escolhido }) {
+function Livro({ chave, titulo, autor, formato, estado, notas, capa, fracao, aoEscolher, escolhido, progressoNaCapa }) {
+  const progresso = typeof fracao === "number"
+    ? Math.max(0, Math.min(100, Math.round(fracao * 100)))
+    : 0;
+  const capaDoLivro = () => capa ? (
+    <img src={capa} alt={`Capa de ${titulo}`} className="capa" loading="lazy" decoding="async" />
+  ) : (
+    <CapaDeReserva className="capa" titulo={titulo} autor={autor} formato={formato} chave={chave} />
+  );
   return (
     <li className={`livro${escolhido ? " escolhido" : ""}`}>
       {/* O livro inteiro é o alvo do clique, e é um `button` de verdade: o
@@ -85,19 +94,33 @@ function Livro({ chave, titulo, autor, formato, estado, notas, capa, aoEscolher,
       >
         <span className="visualmente-oculto">{titulo}{autor ? `, de ${autor}` : ""}</span>
       </button>
-      <div className="capa-caixa">
+      <div
+        className={`capa-caixa${progressoNaCapa ? ` capa-caixa--progresso${capa ? " tem-imagem" : ""} ${progresso <= 0 ? "sem-progresso" : progresso >= 100 ? "progresso-concluido" : "progresso-parcial"}` : ""}`}
+        style={progressoNaCapa ? { "--progresso-da-capa": `${progresso}%` } : undefined}
+      >
         {/* Livro sem capa não vira buraco: a caixa fica, com o título dentro.
             Uma grade com lacunas parece defeito de carregamento. */}
-        {capa ? (
-    <img src={capa} alt={`Capa de ${titulo}`} className="capa" loading="lazy" decoding="async" />
-        ) : (
-          <CapaDeReserva className="capa" titulo={titulo} autor={autor} formato={formato} chave={chave} />
+        {capaDoLivro()}
+        {progressoNaCapa && capa && progresso > 0 && progresso < 100 && (
+          <img
+            src={capa}
+            alt=""
+            aria-hidden="true"
+            className="capa capa-cor"
+            loading="lazy"
+            decoding="async"
+          />
         )}
       </div>
+      {progressoNaCapa && (
+        <span className="visualmente-oculto">
+          {progresso >= 100 ? "Leitura concluída" : progresso > 0 ? `${progresso}% lido` : "Leitura ainda não iniciada"}
+        </span>
+      )}
       <div className="livro-texto">
         {/* `title` porque o nome para em duas linhas no CSS: cortar sem deixar
             como ler seria esconder o livro em vez de resumir o nome dele. */}
-        <h3 title={titulo}>{titulo}</h3>
+        <h2 title={titulo}>{titulo}</h2>
         {/* ONDE O LIVRO PRONTO DIZ O AUTOR, O ARQUIVO EM PREPARO DIZ O ESTADO.
             Mesmo lugar, mesma tipografia, sem selo novo nem cor nova: a linha
             já existia e estava vazia nesse cartão. E responde à pergunta que a
@@ -121,6 +144,7 @@ function Livro({ chave, titulo, autor, formato, estado, notas, capa, aoEscolher,
 }
 
 export function Estante({ livros = [], selecionado, aoAbrir, aoEscolher }) {
+  const progressoNaCapa = experimentoAtivo("estante_progresso_v3");
   /* OS RECORTES FILTRAM AGORA.
    *
    * Eram quatro botões sem `onClick`, com "Tudo" marcado por `aria-pressed={i === 0}`
@@ -171,6 +195,7 @@ export function Estante({ livros = [], selecionado, aoAbrir, aoEscolher }) {
       </Folha>
 
       <section className="estante">
+        <h1 className="visualmente-oculto">Estante</h1>
         <div className="estante-grade">
           {/* "TRAZER NOTAS DO KINDLE" SAIU DAQUI, e ele nunca esteve no desenho.
               O nó 895:7315 tem os recortes e a grade, e mais nada — eu pus o
@@ -231,6 +256,7 @@ export function Estante({ livros = [], selecionado, aoAbrir, aoEscolher }) {
                   key={l.chave}
                   {...l}
                   escolhido={l.chave === selecionado?.chave}
+                  progressoNaCapa={progressoNaCapa}
                   aoEscolher={() => aoEscolher?.(l)}
                 />
               ))}

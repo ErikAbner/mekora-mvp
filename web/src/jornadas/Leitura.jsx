@@ -25,9 +25,12 @@ import { lerSelecao, notasDoBloco } from "../leitor/selecao.js";
 import { EXPLICACAO, procurarNoLivro, reancorar } from "../leitor/ancora.js";
 import { ondeComeca, tituloDoCapitulo, usarSumario } from "../leitor/sumario.js";
 import { blocosDoCapitulo } from "../leitor/abrir.js";
+import { buscarEmLivro } from "../leitor/busca-no-livro.js";
 import { imagemEFragmento, larguraDaImagem } from "../leitor/imagem.js";
+import { erroParaPessoa } from "../mensagem-de-erro.js";
 import "./leitura.css";
 import { medir } from "../medir.js";
+import { experimentoAtivo } from "../config/experimentos.js";
 
 const iconeCaderno = "/icones/icone-caderno.svg";
 /* O ícone do índice é uma LISTA, e não o da estante: aquele é o lugar onde os
@@ -73,6 +76,23 @@ function ControleDeFaixa({ ajuste, valor, minimo = ajuste.minimo, maximo = ajust
       </div>
     </section>
   );
+}
+
+const PRESETS_DE_LEITURA = {
+  conteudo: { nome: "Mais conteúdo", detalhe: "Mostra mais texto de uma vez", corpo: 18, entrelinha: 1.45, coluna: 700 },
+  confortavel: { nome: "Leitura confortável", detalhe: "Equilíbrio para ler por mais tempo", corpo: 20, entrelinha: 1.5, coluna: 680 },
+  maior: { nome: "Texto maior", detalhe: "Letras maiores e linhas mais curtas", corpo: 24, entrelinha: 1.6, coluna: 620 },
+};
+
+function rotuloDoAjuste(id, valor) {
+  if (id === "corpo") return valor <= 18 ? "Menor" : valor <= 22 ? "Médio" : "Maior";
+  if (id === "entrelinha") return valor <= 1.47 ? "Próximas" : valor <= 1.6 ? "Confortáveis" : "Afastadas";
+  return valor <= 620 ? "Mais estreito" : valor <= 700 ? "Confortável" : "Mais largo";
+}
+
+function ControleDeFaixaAcessivel({ id, titulo, detalhe, valor, minimo, maximo, passo, aoMudar }) {
+  const mostrado = rotuloDoAjuste(id, Number(valor));
+  return <label className="aparencia-ajuste-acessivel" htmlFor={`aparencia-v2-${id}`}><span><b>{titulo}</b><small>{detalhe}</small></span><output htmlFor={`aparencia-v2-${id}`}>{mostrado}</output><input id={`aparencia-v2-${id}`} type="range" min={minimo} max={maximo} step={passo} value={valor} aria-valuetext={mostrado} onChange={(e) => aoMudar(Number(e.target.value))} /></label>;
 }
 
 function alvoDaAncora(secao, ancora) {
@@ -347,47 +367,43 @@ function Indice({ livro, aqui, raiz, aoIr, aoFechar }) {
  * acento exigiria normalizar o texto do livro inteiro a cada busca, e o produto
  * é em português — quem procura "método" escreve "método".
  */
-const POR_VOLTA = 60;   /* letras de contexto de cada lado do achado */
-
 function BuscaNoLivro({ livro, aoIr, aoFechar }) {
   const { itens } = usarSumario(livro);
   const [termo, setTermo] = useState("");
   const [achados, setAchados] = useState(null);
   const [andando, setAndando] = useState(null);
+  const [erro, setErro] = useState(null);
   const campo = useRef(null);
+  const buscaAtual = useRef(0);
 
   useEffect(() => { campo.current?.focus(); }, []);
 
   const procurar = useCallback(async (texto) => {
     const alvo = texto.trim().toLowerCase();
+    const numero = ++buscaAtual.current;
+    setErro(null);
     if (alvo.length < 2) { setAchados(null); setAndando(null); return; }
-
     setAchados([]);
-    const fora = [];
-    for (let i = 0; i < livro.capitulos; i++) {
-      setAndando({ feito: i, total: livro.capitulos });
-      const blocos = await blocosDoCapitulo(livro, i);
-      if (!blocos) continue;
-      for (const b of blocos) {
-        const texto_ = b.texto ?? "";
-        let onde = texto_.toLowerCase().indexOf(alvo);
-        while (onde !== -1) {
-          fora.push({
-            capitulo: i,
-            de: onde,
-            antes: texto_.slice(Math.max(0, onde - POR_VOLTA), onde),
-            achado: texto_.slice(onde, onde + alvo.length),
-            depois: texto_.slice(onde + alvo.length, onde + alvo.length + POR_VOLTA),
-          });
-          onde = texto_.toLowerCase().indexOf(alvo, onde + alvo.length);
-        }
+    try {
+      const encontrados = await buscarEmLivro({
+        capitulos: livro.capitulos,
+        termo: alvo,
+        carregarCapitulo: (indice) => blocosDoCapitulo(livro, indice),
+        aoProgresso: (estado) => { if (numero === buscaAtual.current) setAndando(estado); },
+        /* Mostra o que já achou a cada capítulo, em vez de esperar o livro
+           inteiro: num livro de oitenta capítulos a primeira resposta chega
+           antes de todos terminarem. */
+        aoResultados: (itens) => { if (numero === buscaAtual.current) setAchados(itens); },
+      });
+      if (numero === buscaAtual.current) setAchados(encontrados);
+    } catch (falha) {
+      if (numero === buscaAtual.current) {
+        setAchados(null);
+        setErro(erroParaPessoa(falha));
       }
-      /* Mostra o que já achou a cada capítulo, em vez de esperar o livro
-         inteiro: num livro de oitenta capítulos a primeira resposta chegaria
-         depois de todos. */
-      setAchados([...fora]);
+    } finally {
+      if (numero === buscaAtual.current) setAndando(null);
     }
-    setAndando(null);
   }, [livro]);
 
   return (
@@ -397,16 +413,20 @@ function BuscaNoLivro({ livro, aoIr, aoFechar }) {
         <button type="button" onClick={aoFechar} aria-label="Fechar a busca">Fechar</button>
       </header>
 
-      <input
-        ref={campo}
-        type="search"
-        className="caderno-procura"
-        placeholder="Uma palavra ou trecho"
-        aria-label="Procurar no texto do livro"
-        value={termo}
-        onChange={(e) => setTermo(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") procurar(termo); }}
-      />
+      <form className="busca-livro-formulario" onSubmit={(evento) => { evento.preventDefault(); procurar(termo); }}>
+        <input
+          ref={campo}
+          type="search"
+          className="caderno-procura"
+          placeholder="Uma palavra ou trecho"
+          aria-label="Procurar no texto do livro"
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+        />
+        <button type="submit" disabled={andando || termo.trim().length < 2}>
+          {andando ? "Procurando…" : "Buscar"}
+        </button>
+      </form>
 
       {/* O PRODUTO DIZ O QUE ESTÁ FAZENDO. Abrir oitenta capítulos leva tempo,
           e uma lista que cresce sem explicação parece defeito. */}
@@ -420,6 +440,7 @@ function BuscaNoLivro({ livro, aoIr, aoFechar }) {
       {achados === null && termo.trim().length > 0 && termo.trim().length < 2 && (
         <p className="indice-aviso">Escreva ao menos duas letras.</p>
       )}
+      {erro && <p className="indice-aviso" role="alert">{erro}</p>}
       {achados !== null && !achados.length && !andando && (
         <p className="indice-aviso">
           Nada com esse texto neste livro. A busca conta os acentos: "método" e
@@ -863,6 +884,9 @@ export function Leitura({ livro, aviso, voltarPara = "/estante", capitulos: jane
      * um gesto é o TEMPO desde a abertura, não a contagem de eventos. */
     const nascido = performance.now();
     const BERCO = 1200;
+    /* A restauração do ponto salvo não é gesto, mas também não pode deixar a
+       barra parada em cima do parágrafo. Depois que a página assentou, ela sai
+       se a leitura já abriu longe do topo; rolar para cima continua trazendo-a. */
     const recolherDepoisDaRestauracao = window.setTimeout(() => {
       ultimoY.current = window.scrollY;
       if (window.scrollY >= TOPO && cromoRef.current) {
@@ -1110,6 +1134,8 @@ export function Leitura({ livro, aviso, voltarPara = "/estante", capitulos: jane
   /* A APARÊNCIA DA LEITURA. Ela é lida uma vez e aplicada como variáveis de CSS
    * na raiz — nenhum bloco precisa saber que a preferência existe. */
   const [aparencia, setAparencia] = useState(() => lerAparencia());
+  const [ajustesAbertos, setAjustesAbertos] = useState(false);
+  const novaAparencia = experimentoAtivo("leitura_controles_v2");
 
   const [copiado, setCopiado] = useState(null);
   /* A nota que o cartão do 941:23113 está mostrando. `null` é "não há cartão". */
@@ -1715,11 +1741,29 @@ export function Leitura({ livro, aviso, voltarPara = "/estante", capitulos: jane
       )}</Flutuante>}
 
       {painel && <Flutuante>{(
-        <aside className="aparencia" aria-label="Aparência da leitura">
+        <aside className={`aparencia${novaAparencia ? " aparencia-v2" : ""}`} aria-label="Aparência da leitura">
           <header>
-            <h2>Aparência</h2>
+            <div>
+              {novaAparencia && <span>LEITURA</span>}
+              <h2>{novaAparencia ? "Deixe o texto confortável" : "Aparência"}</h2>
+              {novaAparencia && <p>Escolha pelo efeito que você percebe na página.</p>}
+            </div>
             <button type="button" aria-label="Fechar" onClick={() => fecharPainel("painel")}>×</button>
           </header>
+          {novaAparencia ? <>
+            <fieldset className="aparencia-presets"><legend>Escolha uma opção</legend>{Object.entries(PRESETS_DE_LEITURA).map(([id, opcao]) => { const ativo = aparencia.corpo === opcao.corpo && Math.abs(aparencia.entrelinha - opcao.entrelinha) < .01 && aparencia.coluna === opcao.coluna; return <button type="button" key={id} aria-pressed={ativo} onClick={() => setAparencia((atual) => limitarAparencia({ ...atual, corpo: opcao.corpo, entrelinha: opcao.entrelinha, coluna: opcao.coluna }))}><strong>{opcao.nome}</strong><span>{opcao.detalhe}</span></button>; })}</fieldset>
+            <button className="aparencia-personalizar" type="button" aria-expanded={ajustesAbertos} onClick={() => setAjustesAbertos((aberto) => !aberto)}><span>Personalizar o texto</span><b>{ajustesAbertos ? "−" : "+"}</b></button>
+            {ajustesAbertos && <div className="aparencia-ajustes-v2">
+              <ControleDeFaixaAcessivel id="corpo" titulo="Tamanho das letras" detalhe="Altera o tamanho do texto" valor={aparencia.corpo} minimo={18} maximo={28} passo={2} aoMudar={(valor) => mudarAjuste("corpo", valor)} />
+              <ControleDeFaixaAcessivel id="entrelinha" titulo="Espaço entre as linhas" detalhe="Afasta ou aproxima uma linha da outra" valor={aparencia.entrelinha} minimo={1.45} maximo={1.75} passo={.05} aoMudar={(valor) => mudarAjuste("entrelinha", valor)} />
+              <ControleDeFaixaAcessivel id="coluna" titulo="Largura do texto" detalhe="Define quanto espaço o texto ocupa na tela" valor={aparencia.coluna} minimo={limitesColuna.minimo} maximo={limitesColuna.maximo} passo={20} aoMudar={(valor) => mudarAjuste("coluna", valor)} />
+            </div>}
+            <details className="aparencia-outras"><summary>Cor, fonte e destaques</summary>
+              <section><h3>Tema</h3><div className="aparencia-opcoes" role="group" aria-label="Tema">{[["claro", "Claro"], ["sepia", "Sépia"], ["escuro", "Escuro"], ["sistema", "Sistema"]].map(([id, rotulo]) => <button key={id} type="button" aria-pressed={tema === id ? "true" : "false"} onClick={() => trocarTema(id)}><span className={`amostra amostra-tema amostra-${id}`} aria-hidden="true" /><span className="amostra-rotulo">{rotulo}</span></button>)}</div></section>
+              {GRUPOS.map((g) => <section key={g.id}><h3>{g.rotulo}</h3><div className="aparencia-opcoes" role="group" aria-label={g.rotulo}>{g.opcoes.map((o) => <button key={o.id} type="button" aria-pressed={aparencia[g.id] === o.id ? "true" : "false"} onClick={() => setAparencia((a) => ({ ...a, [g.id]: o.id }))}><span className={`amostra amostra-${g.id} amostra-${o.id}`} aria-hidden="true">Ab</span><span className="amostra-rotulo">{o.rotulo}</span></button>)}</div></section>)}
+            </details>
+            <p className="aparencia-nota">Vale neste aparelho. O Mekora limita os ajustes para que o texto continue legível.</p>
+          </> : <>
           <section>
             <h3>Tema</h3>
             <div className="aparencia-opcoes" role="group" aria-label="Tema">
@@ -1802,6 +1846,7 @@ export function Leitura({ livro, aviso, voltarPara = "/estante", capitulos: jane
             e não da conta — o mesmo leitor quer corpo grande no telefone e a
             medida cheia no monitor.
           </p>
+          </>}
         </aside>
       )}</Flutuante>}
 

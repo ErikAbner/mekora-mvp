@@ -36,6 +36,8 @@ import { Folha } from "./Folha.jsx";
 import { gruposDeLugares } from "../menu.js";
 import { useEstreito } from "../estreito.js";
 import { abrirRecado } from "../recado.js";
+import { experimentoAtivo } from "../config/experimentos.js";
+import { RESULTADOS_FINAIS, resultadoDaAtividade, resumirAtividades } from "./atividade.js";
 
 import "./cabecalho.css";
 
@@ -70,39 +72,12 @@ function InstalarMekora() {
   );
 }
 
-const FINAIS = new Set(["sucesso", "erro", "interrompido"]);
-
-function resultadoDaAtividade(item, situ) {
-  const bruto = situ?.bruto ?? {};
-  const falhou = (valor) => valor === "failed" || valor === "error" || valor === "interrupted";
-  if (item.tipo === "conversao") {
-    if (falhou(bruto.conversion_status)) return "erro";
-    if (bruto.conversion_status === "done") return "sucesso";
-    if (bruto.conversion_status === "not_started" && situ?.estado === "fila") return "interrompido";
-  }
-  if (item.tipo === "traducao") {
-    if (falhou(bruto.translation_status)) return "erro";
-    if (bruto.translation_status === "done") return "sucesso";
-  }
-  if (item.tipo === "envio") {
-    if (falhou(bruto.send_status)) return "erro";
-    if (bruto.send_status === "sent") return "sucesso";
-  }
-  if (item.tipo === "analise") {
-    if (situ?.estado === "erro") return "erro";
-    if (bruto.status && bruto.status !== "uploaded" && bruto.status !== "analyzing") return "sucesso";
-  }
-  if (item.tipo === "preparo") {
-    if (situ?.estado === "erro") return "erro";
-    if (situ?.estado === "pronto") return "sucesso";
-  }
-  return null;
-}
-
 export function CentroDeAtividade() {
+  const painelV3 = experimentoAtivo("atividade_painel_v3");
   const [itens, setItens] = useState(() => atividadesLocais());
   const [semConexao, setSemConexao] = useState(false);
   const [expandido, setExpandido] = useState(() => {
+    if (painelV3) return false;
     try { return localStorage.getItem("mekora:atividades-recolhido") !== "1"; }
     catch { return true; }
   });
@@ -116,7 +91,7 @@ export function CentroDeAtividade() {
         if (vivo) { setItens([]); setSemConexao(false); }
         return;
       }
-      const pendentes = salvos.filter((item) => !FINAIS.has(item.resultado));
+      const pendentes = salvos.filter((item) => !RESULTADOS_FINAIS.has(item.resultado));
       if (!pendentes.length) {
         if (vivo) { setItens(salvos); setSemConexao(false); }
         return;
@@ -129,11 +104,12 @@ export function CentroDeAtividade() {
       const porChave = new Map(respostas.map(([item, situ]) => [`${item.id}:${item.tipo}`, situ]));
       const agora = new Date().toISOString();
       const novos = salvos.map((item) => {
-        if (FINAIS.has(item.resultado)) return item;
+        if (RESULTADOS_FINAIS.has(item.resultado)) return item;
         const situ = porChave.get(`${item.id}:${item.tipo}`);
         if (!situ) return item;
         const resultado = resultadoDaAtividade(item, situ);
         const acompanhamento = {
+          nome: situ?.bruto?.final_title || situ?.bruto?.detected_title || situ?.bruto?.original_filename || item.nome || null,
           progresso: typeof situ?.progresso?.porcento === "number" ? situ.progresso.porcento : null,
           etapa: situ?.etapa ?? null,
           recado: situ?.progresso?.recado ?? null,
@@ -145,14 +121,14 @@ export function CentroDeAtividade() {
       guardarAtividadesLocais(novos, false);
       setItens(novos);
       setSemConexao(respostas.some(([, situ]) => !situ));
-      if (novos.some((item) => !FINAIS.has(item.resultado))) {
+      if (novos.some((item) => !RESULTADOS_FINAIS.has(item.resultado))) {
         timer = window.setTimeout(atualizar, 1800);
       }
     };
     const mudou = () => {
       // Uma nova preparação merece atenção mesmo quando a pessoa havia
       // recolhido o andamento anterior.
-      setExpandido(true);
+      setExpandido(!painelV3);
       try { localStorage.removeItem("mekora:atividades-recolhido"); } catch {}
       if (timer) window.clearTimeout(timer);
       atualizar();
@@ -166,29 +142,11 @@ export function CentroDeAtividade() {
       window.removeEventListener("mekora:atividades", mudou);
       window.removeEventListener("storage", mudou);
     };
-  }, []);
+  }, [painelV3]);
 
   if (!itens.length) return null;
 
-  const ativos = itens.filter((item) => !FINAIS.has(item.resultado)).length;
-  const sucessos = itens.filter((item) => item.resultado === "sucesso").length;
-  const erros = itens.filter((item) => item.resultado === "erro").length;
-  const interrompidos = itens.filter((item) => item.resultado === "interrompido").length;
-  const terminou = ativos === 0;
-  const ativoContavel = itens.find((item) => !FINAIS.has(item.resultado) && typeof item.progresso === "number");
-  const percentual = ativoContavel?.progresso ?? null;
-  const titulo = ativos
-    ? `${ativos} ${ativos === 1 ? "arquivo em andamento" : "arquivos em andamento"}`
-    : erros
-      ? `${erros} ${erros === 1 ? "arquivo precisa" : "arquivos precisam"} de atenção`
-      : `${sucessos} ${sucessos === 1 ? "arquivo concluído" : "arquivos concluídos"}`;
-  const detalhes = [
-    sucessos ? `${sucessos} ${sucessos === 1 ? "concluído" : "concluídos"}` : null,
-    erros ? `${erros} com erro` : null,
-    interrompidos ? `${interrompidos} ${interrompidos === 1 ? "interrompido" : "interrompidos"}` : null,
-    percentual != null ? `${percentual}% no arquivo atual` : null,
-    semConexao ? "sem conexão" : null,
-  ].filter(Boolean).join(" · ");
+  const { ativos, sucessos, erros, terminou, percentual, titulo, detalhes } = resumirAtividades(itens, semConexao);
 
   const fecharAndamento = () => {
     /* Fechar um recibo terminado precisa FECHAR de verdade. A implementação
@@ -196,7 +154,7 @@ export function CentroDeAtividade() {
      * navegar ele continuava ocupando a leitura e parecia ter voltado. Durante
      * um trabalho em curso preservamos um indicador mínimo, porque é a única
      * forma de o resultado continuar acessível fora da Mesa. */
-    const restantes = itens.filter((item) => !FINAIS.has(item.resultado));
+    const restantes = itens.filter((item) => !RESULTADOS_FINAIS.has(item.resultado));
     if (restantes.length !== itens.length) {
       guardarAtividadesLocais(restantes, false);
       setItens(restantes);
@@ -211,13 +169,64 @@ export function CentroDeAtividade() {
     }
   };
 
+  const recolherPainel = () => {
+    setExpandido(false);
+    try { localStorage.setItem("mekora:atividades-recolhido", "1"); } catch {}
+  };
+
+  if (painelV3 && expandido) {
+    return (
+      <aside className={`atividade-painel${erros ? " tem-erro" : terminou ? " terminou" : ""}`} aria-label="Atividade dos arquivos">
+        <header>
+          <div>
+            <span className="atividade-painel-sobre">Atividade</span>
+            <h2>{titulo}</h2>
+            {detalhes && <p>{detalhes}</p>}
+          </div>
+          <button type="button" onClick={recolherPainel} aria-label="Recolher atividade">×</button>
+        </header>
+        <div className="atividade-painel-lista" aria-live="polite">
+          {itens.map((item) => {
+            const final = RESULTADOS_FINAIS.has(item.resultado);
+            const valor = typeof item.progresso === "number" ? item.progresso : null;
+            const estado = item.resultado === "erro" ? "erro" : item.resultado === "sucesso" ? "sucesso" : item.resultado === "interrompido" ? "interrompido" : "ativo";
+            return (
+              <article className={estado} key={`${item.id}:${item.tipo}`}>
+                <div>
+                  <strong title={item.nome || item.titulo}>{item.nome || item.titulo || "Arquivo"}</strong>
+                  <span>{item.etapa || item.recado || (final ? estado : "Em preparo")}</span>
+                </div>
+                <b>{valor != null ? `${valor}%` : item.resultado === "erro" ? "Erro" : item.resultado === "sucesso" ? "Pronto" : "Em curso"}</b>
+                {!final && (
+                  <span className={`atividade-painel-progresso${valor == null ? " indeterminado" : ""}`} aria-hidden="true">
+                    <i style={valor != null ? { inlineSize: `${valor}%` } : undefined} />
+                  </span>
+                )}
+              </article>
+            );
+          })}
+        </div>
+        <footer>
+          <p>Concluídos podem ser dispensados. Erros continuam disponíveis na Mesa.</p>
+          <div>
+            <Link to="/mesa" onClick={recolherPainel}>Ver na Mesa</Link>
+            {terminou && <button type="button" onClick={fecharAndamento}>Dispensar concluídos</button>}
+          </div>
+        </footer>
+      </aside>
+    );
+  }
+
   if (!expandido) {
     return (
-      <button type="button" className={`lote-global-recolhido${erros ? " tem-erro" : terminou ? " terminou" : ""}`}
+      <button type="button" className={`lote-global-recolhido${painelV3 ? " atividade-pilula" : ""}${erros ? " tem-erro" : terminou ? " terminou" : ""}`}
         onClick={() => { setExpandido(true); try { localStorage.removeItem("mekora:atividades-recolhido"); } catch {} }}
         aria-expanded="false" aria-label={`${titulo}. Mostrar andamento`}>
         <strong>{ativos || itens.length}</strong>
-        <span>{ativos ? (percentual != null ? `${percentual}% · Ver andamento` : "Em preparo · Ver andamento") : "Ver resultado"}</span>
+        <span className="atividade-rotulo" aria-hidden="true">
+          <span className="atividade-rotulo-reserva">Em preparo · Ver andamento</span>
+          <span>{ativos ? (percentual != null ? `${percentual}% · Ver andamento` : "Em preparo · Ver andamento") : "Ver resultado"}</span>
+        </span>
       </button>
     );
   }

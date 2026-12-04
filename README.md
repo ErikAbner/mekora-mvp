@@ -4,12 +4,14 @@
 
 O **Mekora** transforma documentos em uma experiência de leitura contínua. A pessoa envia um arquivo, acompanha sua preparação, lê o resultado, registra destaques e notas e organiza o conhecimento em estudos e no Canvas.
 
-Esta é a distribuição compartilhável do Mekora, sincronizada com o produto em
-**2 de outubro de 2026**. Ela contém o mesmo código operacional da versão
-principal, mas nunca inclui o acervo, banco, credenciais, modelos baixados,
-arquivos convertidos, logs ou demais dados da instalação de desenvolvimento.
-Nesta revisão, a origem funcional corresponde ao commit `4fe1490` do Mekora
-principal; os iniciadores próprios da distribuição para Windows são mantidos.
+Esta é a distribuição compartilhável do Mekora. Esta revisão incorpora as
+mudanças de produto do Mekora principal até o commit `801f262`, incluindo os
+ajustes de navegação e carregamento e a exportação de material de estudo em
+Markdown com um índice para leitura direcionada.
+
+Os iniciadores próprios para Windows são mantidos. A distribuição exclui
+acervos, bancos, credenciais, modelos baixados e dados da instalação de
+desenvolvimento.
 
 ## O produto
 

@@ -375,6 +375,16 @@
   color: var(--muted-foreground);
   font-size: 16px; line-height: 24px;
 }
+button.livro-pagina-preparo {
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+button.livro-pagina-preparo:disabled { cursor: default; opacity: .5; }
 
 .livro-pagina-filtro { display: flex; flex-direction: column; gap: 40px; margin-block: 16px 40px; }
 .livro-pagina-filtro .campo { inline-size: 100%; max-inline-size: none; }
@@ -479,12 +489,21 @@
   .livro-pagina-carregar-mais .botao { inline-size: 100%; }
 }
 
+/* Texto sublinhado pode continuar visualmente leve, mas em toque sua área de
+   ação precisa ter o mesmo mínimo dos demais controles. */
 @media (pointer: coarse) {
   .livro-pagina-acoes-nota > button,
   .livro-pagina-edicao-nota button,
   .livro-pagina-filtro .recortes.soltos button {
     min-block-size: 44px;
     padding-block: 10px;
+  }
+  .livro-pagina-rastro a,
+  .livro-pagina--v2 .livro-pagina-acoes a,
+  .livro-pagina-secao-cabecalho > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
   }
 }
 
@@ -534,7 +553,170 @@
 .livro-pagina-aviso .dado { color: var(--foreground); font-variant-numeric: tabular-nums; }
 .livro-pagina-aviso .botao { flex: none; }
 
+/* ─── Detalhes v2: uma ficha contínua, sem o resumo lateral do laboratório ───
+ *
+ * A versão promovida usa somente dados que o produto realmente possui. O
+ * progresso, as notas e o capítulo ficam junto da identidade; informações de
+ * arquivo continuam acessíveis, mas não disputam o primeiro olhar. O retorno à
+ * composição anterior permanece disponível pela flag de experiência. */
+.livro-pagina--v2 {
+  max-inline-size: calc(1222px + 2 * 64px);
+}
+.livro-pagina--v2 .livro-pagina-corpo { max-inline-size: 1222px; }
+.livro-pagina-rastro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  margin-block-end: 40px;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 24px;
+}
+.livro-pagina-rastro a { color: inherit; line-height: 24px; text-underline-offset: 3px; }
+.livro-pagina-rastro strong {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.livro-pagina--v2 .livro-pagina-topo {
+  grid-template-columns: 427px minmax(0, 747px);
+  gap: 48px;
+  padding-block-end: 56px;
+  border: 0;
+}
+.livro-pagina--v2 .livro-pagina-capa { inline-size: 427px; }
+.livro-pagina--v2 .livro-pagina-identidade { gap: 0; }
+.livro-pagina-tipo {
+  order: 0;
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.livro-pagina--v2 .livro-pagina-titulo { order: 1; }
+.livro-pagina--v2 h1 { font-size: 40px; line-height: 48px; letter-spacing: -.01em; }
+.livro-pagina--v2 .livro-pagina-titulo-alternar { order: 1; margin-block-start: 8px; }
+.livro-pagina-autor--v2 { order: 2; margin-block-start: 8px; }
+.livro-pagina-resumo {
+  order: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin: 24px 0 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  list-style: none;
+  font-size: 16px;
+  line-height: 24px;
+}
+.livro-pagina-resumo li { display: flex; align-items: baseline; gap: 4px; }
+.livro-pagina-resumo li + li::before { content: "·"; margin-inline: 12px; color: var(--border-strong, var(--border)); }
+.livro-pagina-resumo strong { color: var(--foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.livro-pagina--v2 .livro-pagina-leitura { order: 4; margin-block-start: 16px; gap: 10px; }
+.livro-pagina--v2 .livro-pagina-leitura .livro-pagina-onde { display: none; }
+.livro-pagina--v2 .livro-pagina-acoes { order: 5; margin-block-start: 32px; gap: 12px; }
+.livro-pagina--v2 .livro-pagina-dados { order: 6; gap: 14px; margin-block-start: 32px; padding-block-start: 20px; border-block-start: 1px solid var(--border); }
+.livro-pagina--v2 .livro-pagina-selos { gap: 8px 16px; }
+.livro-pagina--v2 .livro-pagina-selos li { padding: 0; border: 0; }
+.livro-pagina--v2 .livro-pagina-ultima { order: 7; margin-block-start: 24px; }
+.livro-pagina--v2 .livro-pagina-aviso { order: 8; margin-block-start: 24px; }
+.livro-pagina-percurso {
+  display: grid;
+  grid-template-columns: 427px repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--border);
+}
+.livro-pagina-percurso > span {
+  grid-row: 1 / span 2;
+  padding: 22px 20px 22px 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.livro-pagina-percurso a {
+  min-inline-size: 0;
+  display: grid;
+  gap: 2px;
+  padding: 18px 20px;
+  border-inline-start: 1px solid var(--border);
+  border-block-start: 1px solid transparent;
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: none;
+}
+.livro-pagina-percurso a:hover { background: var(--card); }
+.livro-pagina-percurso a:nth-of-type(n + 3) { border-block-start-color: var(--border); }
+.livro-pagina-percurso a:focus-visible { outline: 1px solid var(--foreground); outline-offset: -1px; }
+.livro-pagina-percurso small {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.livro-pagina--v2 .livro-pagina-secao { max-inline-size: 1222px; }
+.livro-pagina--v2 .livro-pagina-secao#livro-o-que-ficou { display: block; }
+.livro-pagina--v2 .livro-pagina-indice { display: none; }
+.livro-pagina--v2 .livro-pagina-o-que-ficou-conteudo { max-inline-size: none; margin-inline: 0; }
+.livro-pagina--v2 .livro-pagina-escrever-secao > * { inline-size: 100%; max-inline-size: none; margin-inline: 0; }
+
+/* A relação com Estudos fecha o percurso do livro usando somente vínculos
+ * reais entre notas. Não é uma caixa de estatística: nome, propósito e ação
+ * formam uma linha escaneável e a ausência também é explicada. */
+.livro-pagina-estudos { display: grid; gap: 32px; }
+.livro-pagina-secao-cabecalho { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.livro-pagina-secao-cabecalho > div { display: grid; gap: 6px; max-inline-size: 720px; }
+.livro-pagina-secao-cabecalho :where(p, h2, span) { margin: 0; }
+.livro-pagina-secao-cabecalho p { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 14px; line-height: 22px; text-transform: uppercase; letter-spacing: .08em; }
+.livro-pagina-secao-cabecalho h2 { font-size: 32px; line-height: 40px; font-weight: 540; }
+.livro-pagina-secao-cabecalho span { color: var(--muted-foreground); font-size: 16px; line-height: 24px; }
+.livro-pagina-secao-cabecalho > a { flex: none; color: var(--foreground); font-size: 16px; line-height: 24px; text-underline-offset: 3px; }
+.livro-pagina-estudos > ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.livro-pagina-estudos > ul > li { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px; border: 1px solid var(--border); background: var(--card); }
+.livro-pagina-estudos li > div { display: grid; gap: 5px; min-inline-size: 0; }
+.livro-pagina-estudos li :where(span, h3, p, small) { margin: 0; }
+.livro-pagina-estudos li span { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 14px; line-height: 22px; text-transform: uppercase; letter-spacing: .06em; }
+.livro-pagina-estudos li h3 { font-size: 20px; line-height: 30px; font-weight: 540; overflow-wrap: anywhere; }
+.livro-pagina-estudos li p { color: var(--muted-foreground); font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.livro-pagina-estudos li small { color: var(--muted-foreground); font-size: 14px; line-height: 22px; }
+.livro-pagina-estudos li > a { flex: none; min-block-size: 44px; padding: 9px 16px; border: 1px solid var(--border); color: var(--foreground); font-size: 16px; line-height: 24px; text-decoration: none; }
+.livro-pagina-estudos li > a:hover { border-color: var(--foreground); }
+
+@media (max-width: 1199px) {
+  .livro-pagina--v2 .livro-pagina-topo { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; }
+  .livro-pagina--v2 .livro-pagina-capa { inline-size: 320px; }
+  .livro-pagina-percurso { grid-template-columns: 260px repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 899px) {
+  .livro-pagina--v2 .livro-pagina-topo { grid-template-columns: 200px minmax(0, 1fr); gap: 32px; }
+  .livro-pagina--v2 .livro-pagina-capa { inline-size: 200px; }
+  .livro-pagina-percurso { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .livro-pagina-percurso > span { grid-column: 1 / -1; grid-row: auto; padding-block-end: 10px; }
+  .livro-pagina-percurso a:first-of-type { border-inline-start: 0; }
+}
+
 @media (max-width: 767px) {
+  .livro-pagina--v2 .livro-pagina-topo { display: flex; }
+  .livro-pagina--v2 .livro-pagina-capa { inline-size: min(100%, 320px); }
+  .livro-pagina--v2 h1 { font-size: 40px; line-height: 48px; }
+  .livro-pagina-percurso { display: flex; flex-direction: column; }
+  .livro-pagina-percurso > span { padding: 18px 0 10px; }
+  .livro-pagina-percurso a { border-inline-start: 0; border-block-start: 1px solid var(--border); padding-inline: 0; }
+  .livro-pagina-secao-cabecalho { align-items: flex-start; flex-direction: column; }
+  .livro-pagina-estudos > ul > li { align-items: stretch; flex-direction: column; }
+  .livro-pagina-estudos li > a { text-align: center; }
   .livro-pagina-aviso { flex-direction: column; align-items: stretch; gap: 20px; }
   .livro-pagina-aviso .botao { inline-size: 100%; justify-content: center; }
 }
